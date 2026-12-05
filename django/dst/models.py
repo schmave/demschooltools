@@ -839,6 +839,7 @@ class AllowedIp(models.Model):
 
 auditlog.register(AttendanceCode)
 auditlog.register(AttendanceRule)
+auditlog.register(Entry)
 auditlog.register(NotificationRule)
 auditlog.register(Person)
 auditlog.register(RoleRecord)
