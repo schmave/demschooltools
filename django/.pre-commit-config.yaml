@@ -17,5 +17,5 @@ repos:
         name: Format Django templates (djhtml)
         entry: uv run djhtml
         language: system
-        # The same folders format-djhtml.sh formats.
+        # Templates in the Django apps and static files.
         files: ^(custodia|demschooltools|dst|static)/.*\.html$
