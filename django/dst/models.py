@@ -7,6 +7,8 @@ from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models.functions import Now
 
+from demschooltools.hashers import check_play_password, make_play_password
+
 
 class Organization(models.Model):
     class Meta:
@@ -736,6 +738,26 @@ class User(AbstractUser):
     groups = None
     user_permissions = None
 
+    # Passwords are stored in the format the Play app checks at login. See
+    # demschooltools/hashers.py.
+    def set_password(self, raw_password):
+        if raw_password is None:
+            self.set_unusable_password()
+        else:
+            self.password = make_play_password(raw_password)
+            self._password = raw_password
+
+    def check_password(self, raw_password) -> bool:
+        return check_play_password(raw_password, self.password)
+
+    def set_unusable_password(self):
+        # Play treats an empty hashed_password as "password login is not
+        # enabled", and would error on Django's usual "!..." marker.
+        self.password = ""
+
+    def has_usable_password(self) -> bool:
+        return bool(self.password)
+
     def hasRole(self, desired_role: str) -> bool:
         for role in self.roles.values_list("role", flat=True):
             if role == desired_role or role_includes(role, desired_role):
@@ -821,4 +843,4 @@ auditlog.register(NotificationRule)
 auditlog.register(Person)
 auditlog.register(RoleRecord)
 auditlog.register(Tag)
-auditlog.register(User)
+auditlog.register(User, mask_fields=["password"])
