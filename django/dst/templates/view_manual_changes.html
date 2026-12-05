@@ -1,7 +1,7 @@
 {% load static dst_tags %}
 
-{% if entry_name %}
-  <h3>Changes to <i>{{entry_name}}</i></h3>
+{% if entry %}
+  <h3>Changes to <i>{{ entry_name }}</i></h3>
 {% else %}
   <h3>Changes to the {{ org_config.str_manual_title }}</h3>
 
@@ -52,4 +52,8 @@
       </table>
     {% endif %}
   </div>
+{% empty %}
+  {% if entry %}
+    <p>No changes to this entry have been recorded.</p>
+  {% endif %}
 {% endfor %}

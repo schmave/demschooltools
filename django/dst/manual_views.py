@@ -11,7 +11,7 @@ from django.db.transaction import atomic
 from django.forms import Form, ModelForm, TextInput, ValidationError
 from django.http import HttpResponseNotFound
 from django.http.response import HttpResponse as HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import escape
@@ -94,29 +94,16 @@ class ManualChangesForm(Form):
 
 
 @login_required()
-def view_entry_history(request: DstHttpRequest, entry_id):
-    changes = list(
-        ManualChange.objects.filter(
-            entry__section__chapter__organization=request.org,
-        )
-        .filter(entry_id=entry_id)
-        .prefetch_related("user")
+def view_entry_history(request: DstHttpRequest, entry_id: int):
+    # all_objects, so that the history of a deleted entry can still be viewed.
+    entry = get_object_or_404(
+        Entry.all_objects.select_related("section__chapter"),
+        id=entry_id,
+        section__chapter__organization=request.org,
     )
+    changes = entry.changes.select_related("user").order_by("date_entered", "id")
 
-    changes.sort(
-        key=lambda change: (
-            change.date_entered.date(),
-            change.new_num or change.old_num,
-            change.date_entered,
-        )
-    )
-
-    org_config = get_org_config(request.org)
-
-    entry_name = "entry not found"
-    if len(changes) > 0:
-        last_change = changes[-1]
-        entry_name = (last_change.new_num or "") + " " + (last_change.new_title or "")
+    entry_name = f"{entry.number()} {entry.title}"
 
     return render_main_template(
         request,
@@ -124,7 +111,8 @@ def view_entry_history(request: DstHttpRequest, entry_id):
             "view_manual_changes.html",
             {
                 "changes": changes,
-                "org_config": org_config,
+                "org_config": get_org_config(request.org),
+                "entry": entry,
                 "entry_name": entry_name,
             },
         ),

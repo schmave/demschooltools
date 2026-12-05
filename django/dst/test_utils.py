@@ -5,13 +5,18 @@ from django.test import Client
 from dst.models import Organization, OrganizationHost, User, UserRole
 
 
-def create_test_org(host: str = "testserver") -> Organization:
+def create_test_org(
+    host: str = "testserver", name: str = "Test School"
+) -> Organization:
     """
     Create an organization reachable at `host`. PlaySessionMiddleware looks up
     the organization for every request by host, so a request to a host with no
     OrganizationHost fails. Django's test client uses "testserver".
+
+    Pages that call get_org_config() need `name` to be one of the schools
+    configured in dst/org_config.py, such as "DemSchoolTools sandbox area".
     """
-    org = Organization.objects.create(name="Test School")
+    org = Organization.objects.create(name=name)
     OrganizationHost.objects.create(host=host, organization=org)
     return org
 

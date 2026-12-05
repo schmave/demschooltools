@@ -6,10 +6,12 @@
         <p class="man-entry-num">
             {{ entry.number }} {{ entry.title }}
 
-            {% if entry.id and not is_preview and can_edit %}
-                <a class="no-print man-edit" href="/editEntry/{{ entry.id }}">Edit</a>
+            {% if entry.id and not is_preview %}
+                {% if can_edit %}
+                    <a class="no-print man-edit" href="/editEntry/{{ entry.id }}">Edit</a>
+                {% endif %}
+                <a class="no-print man-edit" href="/viewEntryHistory/{{ entry.id }}">History</a>
             {% endif %}
-            <a class="no-print man-edit" href="/viewEntryHistory/{{ entry.id }}">View entry history</a>
         </p>
         <div class="man-entry-content">{{ entry.content|markdown }}
             {% if defined_changes %}
