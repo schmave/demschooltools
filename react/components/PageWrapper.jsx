@@ -1,5 +1,6 @@
-import React from 'react';
-import Box from './Box';
+import React from "react";
+
+import Box from "./Box";
 
 const PageWrapper = React.forwardRef(({ sx, surface, variant, ...props }, ref) => {
   return (
@@ -10,7 +11,7 @@ const PageWrapper = React.forwardRef(({ sx, surface, variant, ...props }, ref) =
         px: 0,
         pt: { xs: 1, md: 1.5 },
         pb: { xs: 2, md: 3 },
-        minHeight: '100%',
+        minHeight: "100%",
         ...sx,
       }}
       {...props}
@@ -18,6 +19,6 @@ const PageWrapper = React.forwardRef(({ sx, surface, variant, ...props }, ref) =
   );
 });
 
-PageWrapper.displayName = 'PageWrapper';
+PageWrapper.displayName = "PageWrapper";
 
 export default PageWrapper;

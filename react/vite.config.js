@@ -21,7 +21,7 @@ export default ({ command, mode }) =>
         input: {
           custodia: resolve(__dirname, "custodia", "js", "app.jsx"),
           custodia_css: resolve(__dirname, "custodia", "js", "cssonly.js"),
-          reactapp:  resolve(__dirname, "index.jsx"),
+          reactapp: resolve(__dirname, "index.jsx"),
         },
       },
       manifest: "manifest.json", // django-vite requires this

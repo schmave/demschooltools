@@ -1,48 +1,41 @@
-import React, {
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
-import dayjs from 'dayjs';
-import { pdf } from '@react-pdf/renderer';
+import { pdf } from "@react-pdf/renderer";
+import dayjs from "dayjs";
+import React, { useCallback, useContext, useEffect, useMemo, useState } from "react";
+
 import {
+  Box,
   Button,
   DatePicker,
   PageTitle,
   PageWrapper,
+  SelectInput,
   Stack,
   TextField,
-  SelectInput,
   Typography,
-  Box,
-} from '../../components';
-import { SnackbarContext } from '../../contexts';
-import SignInSheetTable from './SignInSheetTable';
-import SignInSheetPdf from './SignInSheetPdf';
+} from "../../components";
+import { SnackbarContext } from "../../contexts";
+import { buildOptionMap, normalizeOption, safeParse } from "../../utils";
+import SignInSheetPdf from "./SignInSheetPdf";
+import SignInSheetTable from "./SignInSheetTable";
 import {
+  DAYS,
   addBlankRowsToGuestStaff,
   addBlankRowsToStudents,
   assignDisplayIndices,
   buildWeekDates,
   formatGeneratedAt,
   formatWeekLabel,
-  splitRosterByRole,
   sortPeopleByName,
-  DAYS,
-} from './SignInUtils';
-import { safeParse, normalizeOption, buildOptionMap } from '../../utils';
+  splitRosterByRole,
+} from "./SignInUtils";
 
 const SignInSheetPage = () => {
   const { setSnackbar } = useContext(SnackbarContext);
-  
+
   // All useState declarations grouped together
-  const [quote, setQuote] = useState('');
-  const [sheetTitle, setSheetTitle] = useState('Sign-In / Sign-Out Sheet');
-  const [weekStart, setWeekStart] = useState(() =>
-    dayjs().startOf('week').add(1, 'day')
-  );
+  const [quote, setQuote] = useState("");
+  const [sheetTitle, setSheetTitle] = useState("Sign-In / Sign-Out Sheet");
+  const [weekStart, setWeekStart] = useState(() => dayjs().startOf("week").add(1, "day"));
   const [isPrinting, setIsPrinting] = useState(false);
   const [schoolDays, setSchoolDays] = useState(() => [...DAYS]);
   const [selectedStudentTags, setSelectedStudentTags] = useState([]);
@@ -50,62 +43,33 @@ const SignInSheetPage = () => {
   const [selectedGuests, setSelectedGuests] = useState([]);
 
   // Parse initial data
-  const initialPeople = useMemo(
-    () => safeParse(window.initialData?.people, []),
-    []
-  );
-  const allPeople = useMemo(
-    () => safeParse(window.initialData?.allPeople, []),
-    []
-  );
-  const initialTags = useMemo(
-    () => safeParse(window.initialData?.tags, []),
-    []
-  );
+  const initialPeople = useMemo(() => safeParse(window.initialData?.people, []), []);
+  const allPeople = useMemo(() => safeParse(window.initialData?.allPeople, []), []);
+  const initialTags = useMemo(() => safeParse(window.initialData?.tags, []), []);
 
   // Build options and maps
   const peopleOptions = useMemo(
-    () =>
-      initialPeople
-        .map((person) => normalizeOption(person))
-        .filter(Boolean),
-    [initialPeople]
+    () => initialPeople.map((person) => normalizeOption(person)).filter(Boolean),
+    [initialPeople],
   );
-  const peopleOptionMap = useMemo(
-    () => buildOptionMap(peopleOptions),
-    [peopleOptions]
-  );
+  const peopleOptionMap = useMemo(() => buildOptionMap(peopleOptions), [peopleOptions]);
 
   const allPeopleOptions = useMemo(
-    () =>
-      allPeople
-        .map((person) => normalizeOption(person))
-        .filter(Boolean),
-    [allPeople]
+    () => allPeople.map((person) => normalizeOption(person)).filter(Boolean),
+    [allPeople],
   );
-  const allPeopleOptionMap = useMemo(
-    () => buildOptionMap(allPeopleOptions),
-    [allPeopleOptions]
-  );
+  const allPeopleOptionMap = useMemo(() => buildOptionMap(allPeopleOptions), [allPeopleOptions]);
 
   const tagOptions = useMemo(
-    () =>
-      initialTags
-        .map((tag) => normalizeOption(tag))
-        .filter(Boolean),
-    [initialTags]
+    () => initialTags.map((tag) => normalizeOption(tag)).filter(Boolean),
+    [initialTags],
   );
-  const tagOptionMap = useMemo(
-    () => buildOptionMap(tagOptions),
-    [tagOptions]
-  );
+  const tagOptionMap = useMemo(() => buildOptionMap(tagOptions), [tagOptions]);
 
   // Initialize default tag selections on mount
   useEffect(() => {
-    const currentStudentTag = tagOptions.find(
-      (tag) => tag.label === 'Current Student'
-    );
-    const staffTag = tagOptions.find((tag) => tag.label === 'Staff');
+    const currentStudentTag = tagOptions.find((tag) => tag.label === "Current Student");
+    const staffTag = tagOptions.find((tag) => tag.label === "Staff");
 
     if (currentStudentTag) {
       setSelectedStudentTags([currentStudentTag.id]);
@@ -124,14 +88,12 @@ const SignInSheetPage = () => {
       const studentTagSet = new Set(selectedStudentTags.map(String));
       initialPeople.forEach((person) => {
         const personTags = person.tags || [];
-        const hasStudentTag = personTags.some((tagId) =>
-          studentTagSet.has(String(tagId))
-        );
+        const hasStudentTag = personTags.some((tagId) => studentTagSet.has(String(tagId)));
         if (hasStudentTag) {
           result.push({
             id: person.id,
-            name: person.label || person.name || '',
-            role: 'student',
+            name: person.label || person.name || "",
+            role: "student",
           });
         }
       });
@@ -142,16 +104,14 @@ const SignInSheetPage = () => {
       const staffTagSet = new Set(selectedStaffTags.map(String));
       initialPeople.forEach((person) => {
         const personTags = person.tags || [];
-        const hasStaffTag = personTags.some((tagId) =>
-          staffTagSet.has(String(tagId))
-        );
+        const hasStaffTag = personTags.some((tagId) => staffTagSet.has(String(tagId)));
         if (hasStaffTag) {
           // Check if already added as student
           if (!result.some((p) => p.id === person.id)) {
             result.push({
               id: person.id,
-              name: person.label || person.name || '',
-              role: 'staff',
+              name: person.label || person.name || "",
+              role: "staff",
             });
           }
         }
@@ -165,81 +125,50 @@ const SignInSheetPage = () => {
         result.push({
           id: person.id,
           name: person.label,
-          role: 'guest',
+          role: "guest",
         });
       }
     });
 
     return result;
-  }, [
-    selectedStudentTags,
-    selectedStaffTags,
-    selectedGuests,
-    initialPeople,
-    allPeopleOptionMap,
-  ]);
+  }, [selectedStudentTags, selectedStaffTags, selectedGuests, initialPeople, allPeopleOptionMap]);
 
-  const { students, guests, staff } = useMemo(
-    () => splitRosterByRole(roster),
-    [roster]
-  );
+  const { students, guests, staff } = useMemo(() => splitRosterByRole(roster), [roster]);
 
-  const studentsSorted = useMemo(
-    () => [...students].sort(sortPeopleByName),
-    [students]
-  );
-  const guestsSorted = useMemo(
-    () => [...guests].sort(sortPeopleByName),
-    [guests]
-  );
-  const staffSorted = useMemo(
-    () => [...staff].sort(sortPeopleByName),
-    [staff]
-  );
+  const studentsSorted = useMemo(() => [...students].sort(sortPeopleByName), [students]);
+  const guestsSorted = useMemo(() => [...guests].sort(sortPeopleByName), [guests]);
+  const staffSorted = useMemo(() => [...staff].sort(sortPeopleByName), [staff]);
 
   const {
     students: studentsWithIndex,
     guests: guestsWithIndex,
     staff: staffWithIndex,
   } = useMemo(
-    () =>
-      assignDisplayIndices(studentsSorted, guestsSorted, staffSorted),
-    [studentsSorted, guestsSorted, staffSorted]
+    () => assignDisplayIndices(studentsSorted, guestsSorted, staffSorted),
+    [studentsSorted, guestsSorted, staffSorted],
   );
 
-  const studentRows = useMemo(
-    () => addBlankRowsToStudents(studentsWithIndex),
-    [studentsWithIndex]
-  );
-  
+  const studentRows = useMemo(() => addBlankRowsToStudents(studentsWithIndex), [studentsWithIndex]);
+
   const guestStaffRows = useMemo(() => {
     // Calculate starting index for guests/staff based on total student rows (including blanks)
     const startingIndex = studentRows.length + 1;
     return addBlankRowsToGuestStaff(guestsWithIndex, staffWithIndex, startingIndex);
   }, [guestsWithIndex, staffWithIndex, studentRows]);
 
-  const weekDates = useMemo(
-    () => buildWeekDates(weekStart),
-    [weekStart]
-  );
+  const weekDates = useMemo(() => buildWeekDates(weekStart), [weekStart]);
 
-  const weekLabel = useMemo(
-    () => formatWeekLabel(weekDates),
-    [weekDates]
-  );
+  const weekLabel = useMemo(() => formatWeekLabel(weekDates), [weekDates]);
 
-  const schoolDayOptions = useMemo(
-    () => DAYS.map((day) => ({ value: day, label: day })),
-    []
-  );
+  const schoolDayOptions = useMemo(() => DAYS.map((day) => ({ value: day, label: day })), []);
 
   const handleError = useCallback(
     (message, error) => {
       // eslint-disable-next-line no-console
       console.error(message, error);
-      setSnackbar({ message, severity: 'error' });
+      setSnackbar({ message, severity: "error" });
     },
-    [setSnackbar]
+    [setSnackbar],
   );
 
   const handleWeekSelection = useCallback(
@@ -247,10 +176,10 @@ const SignInSheetPage = () => {
       if (!newValue) {
         return;
       }
-      const monday = newValue.startOf('week').add(1, 'day');
+      const monday = newValue.startOf("week").add(1, "day");
       setWeekStart(monday);
     },
-    [setWeekStart]
+    [setWeekStart],
   );
 
   const handlePrint = useCallback(async () => {
@@ -273,17 +202,17 @@ const SignInSheetPage = () => {
       );
       const blob = await pdf(doc).toBlob();
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.download = `SignInSheet_${weekDates[0].format('YYYY-MM-DD')}.pdf`;
+      link.download = `SignInSheet_${weekDates[0].format("YYYY-MM-DD")}.pdf`;
       link.click();
       setSnackbar({
-        message: 'Sign-in sheet PDF downloaded',
-        severity: 'success',
+        message: "Sign-in sheet PDF downloaded",
+        severity: "success",
       });
       setTimeout(() => URL.revokeObjectURL(url), 100);
     } catch (error) {
-      handleError('Unable to generate sign-in sheet PDF', error);
+      handleError("Unable to generate sign-in sheet PDF", error);
     } finally {
       setIsPrinting(false);
     }
@@ -304,32 +233,20 @@ const SignInSheetPage = () => {
     <PageWrapper surface>
       <Stack spacing={3}>
         <Stack
-          direction={{ xs: 'column', sm: 'row' }}
-          alignItems={{ xs: 'flex-start', sm: 'center' }}
+          direction={{ xs: "column", sm: "row" }}
+          alignItems={{ xs: "flex-start", sm: "center" }}
           justifyContent="space-between"
           spacing={2}
         >
           <PageTitle>Print Sign In Sheet</PageTitle>
-          <Button
-            variant="contained"
-            onClick={handlePrint}
-            disabled={isPrinting}
-          >
-            {isPrinting ? 'Preparing PDF…' : 'Print Sign In Sheet'}
+          <Button variant="contained" onClick={handlePrint} disabled={isPrinting}>
+            {isPrinting ? "Preparing PDF…" : "Print Sign In Sheet"}
           </Button>
         </Stack>
 
         <Stack spacing={2}>
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-            alignItems={{ md: 'center' }}
-          >
-            <DatePicker
-              label="Week of"
-              value={weekStart}
-              setValue={handleWeekSelection}
-            />
+          <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems={{ md: "center" }}>
+            <DatePicker label="Week of" value={weekStart} setValue={handleWeekSelection} />
             <SelectInput
               size="medium"
               showClearButton
@@ -343,10 +260,7 @@ const SignInSheetPage = () => {
             />
           </Stack>
 
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-          >
+          <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
             <TextField
               label="Sheet Title"
               value={sheetTitle}
@@ -363,10 +277,7 @@ const SignInSheetPage = () => {
             />
           </Stack>
 
-          <Stack
-            direction={{ xs: 'column', md: 'row' }}
-            spacing={2}
-          >
+          <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
             <SelectInput
               autocomplete
               multiple
@@ -399,7 +310,11 @@ const SignInSheetPage = () => {
               autocomplete
               multiple
               label="Guests"
-              options={allPeopleOptions.map((person) => ({ ...person, value: person.id, label: person.label }))}
+              options={allPeopleOptions.map((person) => ({
+                ...person,
+                value: person.id,
+                label: person.label,
+              }))}
               value={selectedGuests}
               onChange={(e, newIds) => {
                 setSelectedGuests(Array.isArray(newIds) ? newIds : []);
@@ -412,7 +327,7 @@ const SignInSheetPage = () => {
           </Stack>
         </Stack>
 
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: "24px" }}>
           <SignInSheetTable
             weekLabel={weekLabel}
             weekDates={weekDates}

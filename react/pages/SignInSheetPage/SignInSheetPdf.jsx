@@ -1,14 +1,7 @@
-import React from 'react';
-import {
-  Document,
-  Page,
-  StyleSheet,
-  View,
-  Text,
-} from '@react-pdf/renderer';
-import {
-  DAYS,
-} from './SignInUtils';
+import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import React from "react";
+
+import { DAYS } from "./SignInUtils";
 
 const HEAVY_BORDER = 1.25;
 const LIGHT_BORDER = 0.6;
@@ -18,31 +11,31 @@ const DAY_COLUMN_WIDTH = POINTS_PER_INCH * 1.05; // 1.05 inches per day column
 const INDEX_WIDTH = POINTS_PER_INCH * 0.25; // 0.25 inch for #
 const NAME_WIDTH = TABLE_WIDTH - (DAY_COLUMN_WIDTH * DAYS.length + INDEX_WIDTH);
 const IN_OUT_WIDTH = POINTS_PER_INCH * 0.35; // 0.35 inch for IN/OUT in name cell
-const DIVIDER_COLOR = '#c2c7cc';
-const SHADED_CELL = '#dadada';
+const DIVIDER_COLOR = "#c2c7cc";
+const SHADED_CELL = "#dadada";
 
 // Split name into max 2 lines, only splitting on spaces
 const splitNameIntoLines = (name, maxLineLength = 22) => {
   if (!name || name.length <= maxLineLength) {
-    return [name || ''];
+    return [name || ""];
   }
 
-  const words = name.split(' ');
+  const words = name.split(" ");
   if (words.length === 1) {
     return [name];
   }
 
-  let line1 = '';
-  let line2 = '';
-  
+  let line1 = "";
+  let line2 = "";
+
   for (let i = 0; i < words.length; i++) {
     const word = words[i];
     const testLine1 = line1 ? `${line1} ${word}` : word;
-    
+
     if (testLine1.length <= maxLineLength || !line1) {
       line1 = testLine1;
     } else {
-      line2 = words.slice(i).join(' ');
+      line2 = words.slice(i).join(" ");
       break;
     }
   }
@@ -55,8 +48,8 @@ const getPdfFontSizeForTableName = (name) => {
     return 12;
   }
   const lines = splitNameIntoLines(name);
-  const maxLen = Math.max(...lines.map(line => line.length));
-  
+  const maxLen = Math.max(...lines.map((line) => line.length));
+
   if (maxLen <= 16) {
     return 12;
   }
@@ -74,23 +67,23 @@ const pdfStyles = StyleSheet.create({
     paddingTop: 20,
     paddingHorizontal: 36,
     paddingBottom: 24,
-    fontFamily: 'Helvetica',
-    color: '#111',
+    fontFamily: "Helvetica",
+    color: "#111",
   },
   header: {
     marginBottom: 6,
-    flexDirection: 'row',
+    flexDirection: "row",
   },
   headerLeft: {
     width: INDEX_WIDTH + NAME_WIDTH,
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
   },
   headerWeekLabel: {
     fontSize: 20,
     fontWeight: 700,
-    fontFamily: 'Helvetica-Bold',
+    fontFamily: "Helvetica-Bold",
   },
   headerWeekRange: {
     fontSize: 12,
@@ -99,9 +92,9 @@ const pdfStyles = StyleSheet.create({
   },
   headerRight: {
     flex: 1,
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "flex-start",
   },
   headerSchoolName: {
     fontSize: 11,
@@ -115,29 +108,29 @@ const pdfStyles = StyleSheet.create({
   },
   headerQuote: {
     fontSize: 13,
-    fontFamily: 'Helvetica-BoldOblique',
-    color: '#000',
-    textAlign: 'center',
+    fontFamily: "Helvetica-BoldOblique",
+    color: "#000",
+    textAlign: "center",
     marginTop: 2,
   },
   tableWrapper: {
     borderWidth: HEAVY_BORDER,
-    borderColor: '#000',
-    borderStyle: 'solid',
-    overflow: 'hidden',
+    borderColor: "#000",
+    borderStyle: "solid",
+    overflow: "hidden",
     width: TABLE_WIDTH,
     marginTop: 4,
   },
   tableHeaderRow: {
-    flexDirection: 'row',
-    backgroundColor: '#f2f2f2',
+    flexDirection: "row",
+    backgroundColor: "#f2f2f2",
     borderBottomWidth: HEAVY_BORDER,
-    borderColor: '#000',
+    borderColor: "#000",
   },
   headerCellIndex: {
     width: INDEX_WIDTH,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     paddingVertical: 3,
     fontSize: 9,
     fontWeight: 700,
@@ -146,11 +139,11 @@ const pdfStyles = StyleSheet.create({
   },
   headerCellName: {
     width: NAME_WIDTH,
-    flexDirection: 'row',
+    flexDirection: "row",
     borderRightWidth: HEAVY_BORDER,
-    borderColor: '#000',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
+    borderColor: "#000",
+    justifyContent: "flex-start",
+    alignItems: "center",
     paddingVertical: 3,
     paddingHorizontal: 8,
   },
@@ -162,37 +155,37 @@ const pdfStyles = StyleSheet.create({
     width: DAY_COLUMN_WIDTH,
     paddingVertical: 3,
     paddingHorizontal: 6,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     borderRightWidth: HEAVY_BORDER,
-    borderColor: '#000',
+    borderColor: "#000",
   },
   headerDayTitle: {
     fontSize: 8,
     fontWeight: 700,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   headerDaySub: {
     fontSize: 6,
-    color: '#666',
+    color: "#666",
     marginTop: 1,
   },
   tableRow: {
-    flexDirection: 'row',
+    flexDirection: "row",
     borderBottomWidth: HEAVY_BORDER,
-    borderColor: '#000',
+    borderColor: "#000",
     minHeight: 34,
   },
   tableRowAlt: {
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   tableRowLast: {
     borderBottomWidth: 0,
   },
   indexCell: {
     width: INDEX_WIDTH,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     fontSize: 7,
     fontWeight: 600,
     borderRightWidth: LIGHT_BORDER,
@@ -200,38 +193,38 @@ const pdfStyles = StyleSheet.create({
   },
   nameCell: {
     width: NAME_WIDTH,
-    flexDirection: 'row',
-    alignItems: 'stretch',
+    flexDirection: "row",
+    alignItems: "stretch",
     borderRightWidth: HEAVY_BORDER,
-    borderColor: '#000',
+    borderColor: "#000",
   },
   nameCellValue: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'flex-start',
+    justifyContent: "center",
+    alignItems: "flex-start",
     paddingHorizontal: 6,
   },
   nameCellText: {
     fontWeight: 400,
     lineHeight: 1.15,
-    textAlign: 'left',
+    textAlign: "left",
   },
   nameInOutColumn: {
     width: IN_OUT_WIDTH,
     borderLeftWidth: LIGHT_BORDER,
     borderColor: DIVIDER_COLOR,
-    backgroundColor: '#fff',
-    justifyContent: 'space-between',
+    backgroundColor: "#fff",
+    justifyContent: "space-between",
   },
   nameInOutCell: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     borderBottomWidth: LIGHT_BORDER,
     borderColor: DIVIDER_COLOR,
     fontSize: 7,
     fontWeight: 600,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   nameInOutCellBottom: {
     borderBottomWidth: 0,
@@ -239,29 +232,29 @@ const pdfStyles = StyleSheet.create({
   dayCell: {
     width: DAY_COLUMN_WIDTH,
     borderRightWidth: HEAVY_BORDER,
-    borderColor: '#000',
+    borderColor: "#000",
     minHeight: 34,
-    flexDirection: 'row',
+    flexDirection: "row",
   },
   dayCellLast: {
     borderRightWidth: 0,
   },
   noSchoolCell: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
     fontSize: 8,
-    fontStyle: 'italic',
-    textTransform: 'uppercase',
-    backgroundColor: '#fff',
-    textAlign: 'center',
+    fontStyle: "italic",
+    textTransform: "uppercase",
+    backgroundColor: "#fff",
+    textAlign: "center",
   },
   dayCellTimeColumn: {
     flex: 2,
     borderRightWidth: LIGHT_BORDER,
     borderColor: DIVIDER_COLOR,
-    backgroundColor: '#fff',
-    justifyContent: 'space-between',
+    backgroundColor: "#fff",
+    justifyContent: "space-between",
   },
   dayCellTimeTop: {
     flex: 1,
@@ -274,7 +267,7 @@ const pdfStyles = StyleSheet.create({
   dayCellCheckColumn: {
     flex: 1,
     backgroundColor: SHADED_CELL,
-    justifyContent: 'space-between',
+    justifyContent: "space-between",
   },
   dayCellCheckTop: {
     flex: 1,
@@ -284,16 +277,16 @@ const pdfStyles = StyleSheet.create({
   },
   dayCellCheckBottom: {
     flex: 1,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
   },
   footer: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 24,
     left: 36,
     right: 36,
     fontSize: 8,
-    color: '#666',
-    textAlign: 'right',
+    color: "#666",
+    textAlign: "right",
   },
 });
 
@@ -307,15 +300,10 @@ const PdfTableHeader = ({ weekDates }) => (
     </View>
     {weekDates.map((date, index) => (
       <View
-        key={`${date.format('ddd')}-${index}`}
-        style={[
-          pdfStyles.headerDayCell,
-          index === weekDates.length - 1 && { borderRightWidth: 0 },
-        ]}
+        key={`${date.format("ddd")}-${index}`}
+        style={[pdfStyles.headerDayCell, index === weekDates.length - 1 && { borderRightWidth: 0 }]}
       >
-        <Text style={pdfStyles.headerDayTitle}>
-          {date.format('dddd').toUpperCase()}
-        </Text>
+        <Text style={pdfStyles.headerDayTitle}>{date.format("dddd").toUpperCase()}</Text>
         <Text style={pdfStyles.headerDaySub}>Time</Text>
       </View>
     ))}
@@ -351,7 +339,7 @@ const PdfRow = ({ row, isLast, schoolDays, rowIndex }) => {
   const isAlternate = rowIndex % 2 === 1;
   const nameLines = splitNameIntoLines(row.name);
   const fontSize = getPdfFontSizeForTableName(row.name);
-  
+
   return (
     <View
       style={[
@@ -361,18 +349,12 @@ const PdfRow = ({ row, isLast, schoolDays, rowIndex }) => {
       ]}
     >
       <View style={pdfStyles.indexCell}>
-        <Text>{row.displayIndex || ''}</Text>
+        <Text>{row.displayIndex || ""}</Text>
       </View>
       <View style={pdfStyles.nameCell}>
         <View style={pdfStyles.nameCellValue}>
           {nameLines.map((line, idx) => (
-            <Text
-              key={idx}
-              style={[
-                pdfStyles.nameCellText,
-                { fontSize },
-              ]}
-            >
+            <Text key={idx} style={[pdfStyles.nameCellText, { fontSize }]}>
               {line}
             </Text>
           ))}
@@ -416,9 +398,9 @@ const ROWS_PER_PAGE = 18;
 
 const createBlankRow = (key, displayIndex) => ({
   id: `blank-${key}`,
-  name: '',
+  name: "",
   displayIndex,
-  role: 'blank',
+  role: "blank",
 });
 
 const chunkRows = (rows) => {
@@ -446,7 +428,7 @@ const chunkRows = (rows) => {
 };
 
 const paginateRows = (rows) => {
-  const filtered = rows.filter((row) => row && row.type !== 'section');
+  const filtered = rows.filter((row) => row && row.type !== "section");
   const normalized = filtered.map((row, index) => ({
     ...row,
     displayIndex: row.displayIndex ?? index + 1,
@@ -455,8 +437,8 @@ const paginateRows = (rows) => {
 };
 
 const buildGuestStaffPages = (rows, startingIndex) => {
-  const guests = rows.filter((row) => row.role === 'guest' || row.role === 'volunteer');
-  const staff = rows.filter((row) => row.role === 'staff');
+  const guests = rows.filter((row) => row.role === "guest" || row.role === "volunteer");
+  const staff = rows.filter((row) => row.role === "staff");
 
   const total = guests.length + staff.length;
   const remainder = total % ROWS_PER_PAGE;
@@ -470,7 +452,7 @@ const buildGuestStaffPages = (rows, startingIndex) => {
 
   // Create blank rows with correct numbering
   const blankRows = Array.from({ length: blankCount }, (_, idx) =>
-    createBlankRow(`guest-staff-separator-${idx}`, startingIndex + guests.length + idx)
+    createBlankRow(`guest-staff-separator-${idx}`, startingIndex + guests.length + idx),
   );
 
   // Assign displayIndex to staff
@@ -488,10 +470,11 @@ const buildGuestStaffPages = (rows, startingIndex) => {
   for (let page = 0; page < totalPages; page += 1) {
     const start = page * ROWS_PER_PAGE;
     const slice = combined.slice(start, start + ROWS_PER_PAGE);
-    
+
     // Fill remaining rows if needed
     const filledSlice = [...slice];
-    let nextDisplayIndex = slice[slice.length - 1]?.displayIndex + 1 || startingIndex + combined.length;
+    let nextDisplayIndex =
+      slice[slice.length - 1]?.displayIndex + 1 || startingIndex + combined.length;
     while (filledSlice.length < ROWS_PER_PAGE) {
       filledSlice.push(createBlankRow(`${page}-${filledSlice.length}`, nextDisplayIndex));
       nextDisplayIndex += 1;
@@ -506,13 +489,13 @@ const buildGuestStaffPages = (rows, startingIndex) => {
 const buildPageDescriptors = (students, guestStaff) => {
   const descriptors = [];
   const studentChunks = paginateRows(students);
-  
+
   // Calculate the starting index for guest/staff based on student count
-  const studentCount = students.filter((row) => row && row.type !== 'section').length;
+  const studentCount = students.filter((row) => row && row.type !== "section").length;
   // Account for blank rows added to fill the last student page
   const totalStudentRows = studentChunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const startingGuestStaffIndex = totalStudentRows + 1;
-  
+
   const guestChunks = buildGuestStaffPages(guestStaff, startingGuestStaffIndex);
 
   studentChunks.forEach((chunk, index) => {
@@ -530,7 +513,7 @@ const buildPageDescriptors = (students, guestStaff) => {
   });
 
   if (descriptors.length === 0) {
-    descriptors.push({ key: 'empty', rows: [] });
+    descriptors.push({ key: "empty", rows: [] });
   }
 
   return descriptors;
@@ -544,8 +527,8 @@ const SignInSheetPdf = ({
   students,
   guestStaff,
   schoolDays,
-  schoolName = 'The Circle School',
-  sheetTitle = 'Sign-In / Sign-Out Sheet',
+  schoolName = "The Circle School",
+  sheetTitle = "Sign-In / Sign-Out Sheet",
 }) => {
   const pages = buildPageDescriptors(students, guestStaff);
 
@@ -561,9 +544,7 @@ const SignInSheetPdf = ({
             <View style={pdfStyles.headerRight}>
               <Text style={pdfStyles.headerSchoolName}>{schoolName}</Text>
               <Text style={pdfStyles.headerTitle}>{sheetTitle}</Text>
-              {quote && (
-                <Text style={pdfStyles.headerQuote}>{quote}</Text>
-              )}
+              {quote && <Text style={pdfStyles.headerQuote}>{quote}</Text>}
             </View>
           </View>
 

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Tooltip as MuiTooltip } from '@mui/material';
+import { Tooltip as MuiTooltip } from "@mui/material";
+import React from "react";
 
 const Tooltip = (props) => {
   return <MuiTooltip {...props} />;

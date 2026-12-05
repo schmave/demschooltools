@@ -1,6 +1,7 @@
-import React from 'react';
-import { Stack as MuiStack } from '@mui/material';
-import { combineSx } from '../utils';
+import { Stack as MuiStack } from "@mui/material";
+import React from "react";
+
+import { combineSx } from "../utils";
 
 const stackVariants = {
   section: {
@@ -8,26 +9,26 @@ const stackVariants = {
   },
   modalHeader: {
     props: {
-      direction: 'row',
-      alignItems: 'flex-start',
-      justifyContent: 'space-between',
+      direction: "row",
+      alignItems: "flex-start",
+      justifyContent: "space-between",
     },
     spacing: 2,
     sx: { mt: 0 },
   },
   modalFooter: {
     props: {
-      direction: 'row',
-      justifyContent: 'flex-end',
-      alignItems: 'center',
+      direction: "row",
+      justifyContent: "flex-end",
+      alignItems: "center",
     },
     spacing: 1.5,
     sx: { mt: 0 },
   },
   row: {
     props: {
-      direction: 'row',
-      alignItems: 'center',
+      direction: "row",
+      alignItems: "center",
     },
     sx: { mt: 0 },
   },
@@ -42,9 +43,7 @@ const normalizeVariant = (variant) => {
 
 const Stack = React.forwardRef(({ sx, spacing, variant, ...props }, ref) => {
   const variantKeys = normalizeVariant(variant);
-  const variantConfigs = variantKeys
-    .map((key) => stackVariants[key])
-    .filter(Boolean);
+  const variantConfigs = variantKeys.map((key) => stackVariants[key]).filter(Boolean);
 
   const variantProps = variantConfigs.reduce((acc, config) => {
     if (config?.props) {
@@ -60,7 +59,7 @@ const Stack = React.forwardRef(({ sx, spacing, variant, ...props }, ref) => {
 
   const variantSx = variantConfigs.map((config) => config?.sx).filter(Boolean);
 
-  const resolvedSpacing = spacing !== undefined ? spacing : variantSpacing ?? 2;
+  const resolvedSpacing = spacing !== undefined ? spacing : (variantSpacing ?? 2);
 
   return (
     <MuiStack
@@ -73,6 +72,6 @@ const Stack = React.forwardRef(({ sx, spacing, variant, ...props }, ref) => {
   );
 });
 
-Stack.displayName = 'Stack';
+Stack.displayName = "Stack";
 
 export default Stack;
