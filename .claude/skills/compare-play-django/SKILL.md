@@ -76,7 +76,25 @@ Done when every remaining line in the results is explained: either fixed in Djan
 
 ## 6. Fix, retest, record
 
-- **Fixes:** fix each real difference in Django, add a test for it in the app's `tests.py`, and rerun step 5.
+- **Fixes:** fix each real difference in Django, add a test for it in the app's `tests.py`, and rerun step 5. Where the difference comes from a kind of data, add that case to the test school (step 7) too.
 - **Choices for the user:** where Java's behaviour looks like a bug (negative hours, for example), ask the user which output they want before matching Java.
 - **Record:** mark each accepted difference in the code with a `# Differs from Java:` comment saying what Java did, and list it in the page's findings file. For attendance that's [attendance-findings.md](attendance-findings.md); start a new file for a new area. `grep -rn "Differs from Java" django/` should find every entry in the findings file, and nothing that isn't in it.
 - **Cleanup:** stop servers 9100 and 8100, then run `git worktree remove .claude/worktrees/java-main` when the user is finished looking.
+
+## 7. Update the Java parity tests
+
+`dst/attendance_test_data.py` builds a made-up school whose data covers the edge cases. `JavaAttendanceParityTests` in `dst/tests.py` builds it in the test database and compares Django's pages with Java's saved output (`dst/test_data/java_attendance.json`). The pages are listed in `PAGES`, and the accepted differences in `EXPECTED_DIFFERENCES`. Because the data is made up, the saved output can be committed, and the test runs without Play.
+
+Recapture Java's output whenever the test school's data or `PAGES` changes, with Play running from step 1. From `django/`:
+
+```bash
+uv run manage.py seed_attendance_test_data --replace
+uv run python ../.claude/skills/compare-play-django/scripts/capture_java_attendance.py
+uv run manage.py test --keepdb dst.tests.JavaAttendanceParityTests
+```
+
+- **Play caches each school for 60 seconds** (`Utils.getOrg`). After changing a school's settings, Play keeps serving the old ones for up to a minute. The capture script waits that long whenever it switches variants.
+- **A new difference** goes in `EXPECTED_DIFFERENCES` only once the user has accepted it, with its `# Differs from Java:` comment and findings entry.
+- **Another area** (not attendance) gets its own test-data module, `PAGES` list and saved output, built the same way.
+
+Done when the parity tests pass on the recaptured output.

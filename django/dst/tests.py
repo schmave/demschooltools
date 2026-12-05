@@ -1,14 +1,25 @@
 import io
+import json
 import zipfile
 from datetime import date, time, timedelta
 
+from django.core.management import CommandError, call_command
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from custodia.views import get_start_of_school_year
 from demschooltools.hashers import check_play_password, play_password_summary
+from dst import attendance_test_data
 from dst.admin import PlayPasswordHashWidget
 from dst.attendance_views import AttendanceStats, add_years, calculate_hours
+from dst.html_tables import (
+    columns_by_header,
+    csv_files_in_zip,
+    drop_csv_rows_for,
+    match_java_blank_first_cell,
+    match_java_divide_by_zero,
+    parse_tables,
+)
 from dst.models import (
     AttendanceDay,
     AttendanceRule,
@@ -439,9 +450,215 @@ class AttendanceViewTests(TestCase):
         self.assertIn("Ada Lovelace,6.00,6.00", daily_hours)
         self.assertNotIn("\r", all_data)
 
+    def test_settings_changes_show_without_restart(self):
+        url = "/attendance?start_date=2025-08-01"
+        self.assertNotContains(self.client.get(url), "Partial Days")
+
+        # Change the setting the way Play would, through another object.
+        Organization.objects.filter(id=self.org.id).update(
+            attendance_enable_partial_days=True
+        )
+        self.assertContains(self.client.get(url), "Partial Days")
+
     def test_requires_attendance_role(self):
         other = create_test_user(self.org, "nobody@example.com")
         log_in_as(self.client, other)
         for url in ["/attendance", "/attendance/viewWeek", "/attendance/download"]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 403)
+
+
+class JavaAttendanceParityTests(TestCase):
+    """
+    Compare Django's attendance pages with Java's output on the made-up school
+    in dst/attendance_test_data.py. Row order is ignored, since Java's isn't
+    stable. A difference that is meant to be there goes in
+    EXPECTED_DIFFERENCES, with a "Differs from Java" comment in the code.
+    """
+
+    # Java and Django rows for Casey Ng, whose own rule lets them leave at
+    # 12:30: Java let the later rule for everyone override it, so it counted
+    # their days as partial.
+    CASEY_YEAR = (
+        ["Casey", "Ng", "39.7%", "4.3", "0", "31", "0", "131.8", "8", "0", "0",
+         "39.4%[attendance-weighted-value]"],
+        ["Casey", "Ng", "79.5%", "4.3", "31", "0", "0", "131.8", "8", "0", "0",
+         "78.8%[attendance-weighted-value]"],
+    )  # fmt: skip
+
+    # Drew Patel has a day with departure before arrival, and a day whose
+    # off-campus return is before the departure. Java counted negative hours
+    # for the first and extra hours for the second; Django counts 0 for both.
+    # page -> list of (Java's row or CSV line, Django's)
+    EXPECTED_DIFFERENCES: dict[str, list[tuple]] = {
+        "partial-days /attendance?start_date=2024-08-01": [
+            CASEY_YEAR,
+            (
+                ["Drew", "Patel", "98.7%", "5.5", "38", "1", "0", "215.6", "0", "0",
+                 "0", "99.1%[attendance-weighted-value]"],
+                ["Drew", "Patel", "98.7%", "5.7", "38", "1", "0", "221.0", "0", "0",
+                 "0", "99.1%[attendance-weighted-value]"],
+            ),
+        ],
+        "partial-days /attendance?start_date=2024-02-29": [
+            CASEY_YEAR,
+            (
+                ["Drew", "Patel", "98.8%", "5.6", "39", "1", "1", "223.6", "0", "0",
+                 "0", "99.1%[attendance-weighted-value]"],
+                ["Drew", "Patel", "98.8%", "5.7", "39", "1", "1", "229.0", "0", "0",
+                 "0", "99.1%[attendance-weighted-value]"],
+            ),
+        ],
+        "partial-days /attendance?start_date=2024-09-09&end_date=2024-10-04"
+        "&is_custom_date=true": [
+            (
+                ["Casey", "Ng", "40.0%", "4.3", "0", "16", "0", "68.0", "4", "0", "0"],
+                ["Casey", "Ng", "80.0%", "4.3", "16", "0", "0", "68.0", "4", "0", "0"],
+            ),
+        ],
+        "partial-days /attendance/viewWeek?date=2024-09-04": [
+            (
+                ["Drew", "Patel", "9:00 AM", "3:00 PM", "9:00 AM", "3:00 PM",
+                 "9:00 AM", "3:00 PM", "9:00 AM", "3:00 PM", "9:40 AM", "3:15 AM",
+                 "0.0", "5.0", "18.1", "3.6"],
+                ["Drew", "Patel", "9:00 AM", "3:00 PM", "9:00 AM", "3:00 PM",
+                 "9:00 AM", "3:00 PM", "9:00 AM", "3:00 PM", "9:40 AM", "3:15 AM",
+                 "0.0", "5.0", "23.5", "4.7"],
+            ),
+        ],
+        "partial-days /attendance/download?start_of_year=2024-08-01"
+        " attendance/daily_hours.csv": [
+            (
+                "Drew Patel,5.50,6.00,7.00,6.00,-6.42" + ",5.50,6.00,5.50,6.00,6.00" * 5
+                + ",_NS_,6.00,5.50,6.00,6.00,5.50,6.00,5.50,6.00,6.00",
+                "Drew Patel,5.50,6.00,6.00,6.00,0.00" + ",5.50,6.00,5.50,6.00,6.00" * 5
+                + ",_NS_,6.00,5.50,6.00,6.00,5.50,6.00,5.50,6.00,6.00",
+            ),
+        ],
+        # extra_hours is single precision; Java printed it widened to a double.
+        "partial-days /attendance/viewWeek?date=2024-09-13": [
+            (
+                ["Gray", "Kim", "[cs=10]", "1234.550048828125", "--", "--", "--"],
+                ["Gray", "Kim", "[cs=10]", "1234.55", "--", "--", "--"],
+            ),
+        ],
+        "partial-days /attendance/download?start_of_year=2024-08-01"
+        " attendance/all_data.csv": [
+            (
+                "Gray Kim,2024-09-09,,,,1234.550048828125",
+                "Gray Kim,2024-09-09,,,,1234.55",
+            ),
+        ],
+        "full-days /attendance?start_date=2024-08-01": [
+            (
+                ["Drew", "Patel", "100.0%", "5.5", "39", "0", "215.6", "0", "0", "0",
+                 "100.0%[attendance-weighted-value]"],
+                ["Drew", "Patel", "100.0%", "5.7", "39", "0", "221.0", "0", "0", "0",
+                 "100.0%[attendance-weighted-value]"],
+            ),
+        ],
+    }  # fmt: skip
+
+    def setUp(self):
+        self.org = create_test_org(name=attendance_test_data.SCHOOL_NAME)
+        attendance_test_data.build_attendance_test_school(self.org)
+        log_in_as(self.client, create_admin_user(self.org))
+        self.java_output = json.loads(attendance_test_data.JAVA_OUTPUT_FILE.read_text())
+
+    def test_pages_match_java(self):
+        for variant, kind, path in attendance_test_data.PAGES:
+            key = f"{variant} {path}"
+            with self.subTest(page=key):
+                attendance_test_data.set_variant(self.org, variant)
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                java = self.java_output[key]
+                if kind == "zip":
+                    self.compare_csv_files(key, java["files"], response.content)
+                else:
+                    self.compare_tables(key, kind, java, response.content)
+
+    def test_same_names_get_their_own_rows(self):
+        response = self.client.get("/attendance/download?start_of_year=2024-08-01")
+        files = csv_files_in_zip(response.content)
+        for name, rows_per_person in [
+            ("attendance/daily_hours.csv", 1),
+            ("attendance/daily_signins.csv", 2),
+        ]:
+            lines = files[name].splitlines()
+            others = drop_csv_rows_for(lines, "Sam Lee", rows_per_person)
+            self.assertEqual(len(lines) - len(others), 2 * rows_per_person, name)
+
+    def apply_expected_differences(self, key, java_items):
+        for java_item, django_item in self.EXPECTED_DIFFERENCES.get(key, []):
+            self.assertIn(
+                java_item, java_items, f"{key}: expected difference not found"
+            )
+            java_items[java_items.index(java_item)] = django_item
+
+    def compare_tables(self, key, kind, java, content):
+        headings, rows = parse_tables(content.decode("utf-8"))
+        java_rows = [list(row) for row in java["rows"]]
+        if kind == "index":
+            java_rows, rows = columns_by_header(java_rows), columns_by_header(rows)
+        match_java_divide_by_zero(java_rows, rows)
+        self.apply_expected_differences(key, java_rows)
+        self.assertEqual(java["headings"], headings)
+        self.assertEqual(rows[0], java_rows[0], "header rows differ")
+        self.assertEqual(
+            sorted_items(java_rows[1:], rows[1:]), sorted_items(rows[1:], java_rows[1:])
+        )
+
+    def compare_csv_files(self, key, java_files, content):
+        files = csv_files_in_zip(content)
+        self.assertEqual(sorted(java_files), sorted(files))
+        for name, java_text in java_files.items():
+            java_lines = match_java_blank_first_cell(java_text.splitlines())
+            lines = files[name].splitlines()
+            if name != "attendance/all_data.csv":
+                # Java gave the two people named Sam Lee one row, mixing their
+                # days in an order that isn't stable. Django gives each their
+                # own row; test_same_names_get_their_own_rows checks that.
+                rows_per_person = 2 if name.endswith("signins.csv") else 1
+                java_lines = drop_csv_rows_for(java_lines, "Sam Lee", rows_per_person)
+                lines = drop_csv_rows_for(lines, "Sam Lee", rows_per_person)
+            self.apply_expected_differences(f"{key} {name}", java_lines)
+            self.assertEqual(lines[0], java_lines[0], f"{name} header differs")
+            self.assertEqual(
+                sorted_items(java_lines[1:], lines[1:]),
+                sorted_items(lines[1:], java_lines[1:]),
+                name,
+            )
+
+
+def sorted_items(items, other):
+    """The items not in `other` (counting repeats), sorted, for a short diff."""
+    remaining = list(other)
+    result = []
+    for item in items:
+        if item in remaining:
+            remaining.remove(item)
+        else:
+            result.append(item)
+    return sorted(result)
+
+
+class SeedAttendanceTestDataTests(TestCase):
+    def test_builds_then_replaces_only_with_permission(self):
+        call_command("seed_attendance_test_data", stdout=io.StringIO())
+        org = Organization.objects.get(name=attendance_test_data.SCHOOL_NAME)
+        days = AttendanceDay.objects.filter(person__organization=org).count()
+        self.assertGreater(days, 0)
+
+        with self.assertRaises(CommandError):
+            call_command("seed_attendance_test_data", stdout=io.StringIO())
+
+        call_command("seed_attendance_test_data", "--replace", stdout=io.StringIO())
+        self.assertEqual(
+            AttendanceDay.objects.filter(person__organization=org).count(), days
+        )
+
+    def test_leaves_a_school_without_the_test_host_alone(self):
+        Organization.objects.create(name=attendance_test_data.SCHOOL_NAME)
+        with self.assertRaises(CommandError):
+            call_command("seed_attendance_test_data", stdout=io.StringIO())

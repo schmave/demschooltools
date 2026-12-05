@@ -7,18 +7,28 @@ html:  diff every table cell by position.
 index: like html, but match columns by header (for columns in HashMap order).
 zip:   diff each CSV in a zip download.
 
+Run it from django/: it uses the parsing in dst/html_tables.py, which the
+Java parity tests use too.
+
 Env: COOKIE_FILE (required), JAVA_URL (default http://localhost:9100),
 PY_URL (default http://localhost:8100). Names are printed as short hashes.
 """
 
 import hashlib
-import io
 import os
 import re
 import sys
 import urllib.request
-import zipfile
-from html.parser import HTMLParser
+
+sys.path.insert(0, os.getcwd())
+
+from dst.html_tables import (  # noqa: E402
+    columns_by_header,
+    csv_files_in_zip,
+    match_java_blank_first_cell,
+    match_java_divide_by_zero,
+    parse_tables,
+)
 
 JAVA = os.environ.get("JAVA_URL", "http://localhost:9100")
 PY = os.environ.get("PY_URL", "http://localhost:8100")
@@ -31,58 +41,8 @@ def fetch(base, host, path):
         return r.read()
 
 
-class Tables(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.rows, self.row, self.cell, self.headings, self.h = [], None, None, [], None
-
-    def handle_starttag(self, tag, attrs):
-        if tag == "tr":
-            self.row = []
-            self.rows.append(self.row)
-        elif tag in ("td", "th"):
-            if self.row is None:  # <thead><th> without <tr>
-                self.row = []
-                self.rows.append(self.row)
-            self.cell = []
-            a = dict(attrs)
-            self.attrs = {k: a[k] for k in ("colspan", "style", "class") if k in a}
-        elif tag in ("h3", "h4"):
-            self.h = []
-
-    def handle_endtag(self, tag):
-        if tag in ("td", "th") and self.cell is not None:
-            text = re.sub(r"\s+", " ", "".join(self.cell)).strip()
-            extra = ""
-            if "colspan" in self.attrs:
-                extra += f"[cs={self.attrs['colspan']}]"
-            if "class" in self.attrs and "attendance" in self.attrs["class"]:
-                extra += f"[{self.attrs['class']}]"
-            if "style" in self.attrs:
-                extra += f"[{self.attrs['style'].replace(' ', '')}]"
-            self.row.append(text + extra)
-            self.cell = None
-        elif tag == "tr" or tag == "thead":
-            self.row = None
-        elif tag in ("h3", "h4") and self.h is not None:
-            self.headings.append(re.sub(r"\s+", " ", "".join(self.h)).strip())
-            self.h = None
-
-    def handle_data(self, data):
-        if self.cell is not None:
-            self.cell.append(data)
-        if self.h is not None:
-            self.h.append(data)
-
-
 def anon(s):
     return "P" + hashlib.sha1(s.encode()).hexdigest()[:6]
-
-
-def parse(html):
-    t = Tables()
-    t.feed(html.decode("utf-8"))
-    return t.headings, [r for r in t.rows if r]
 
 
 def diff_rows(label, jrows, prows, name_cols=2):
@@ -124,36 +84,12 @@ def diff_rows(label, jrows, prows, name_cols=2):
     return problems
 
 
-def normalize_nan(jrows, prows):
-    """Java prints NaN where Python prints 0 for a division by zero."""
-    pmap = {tuple(r[:2]): r for r in prows}
-    for r in jrows:
-        p = pmap.get(tuple(r[:2]))
-        if p:
-            for i, v in enumerate(r):
-                if (
-                    v in ("NaN", "NaN%", "Infinity")
-                    and i < len(p)
-                    and p[i] in ("0.0", "0.0%")
-                ):
-                    r[i] = p[i]
-
-
-def by_header(rows):
-    """Reorder every row's columns into sorted header order."""
-    if not rows:
-        return rows
-    header = rows[0]
-    order = sorted(range(len(header)), key=lambda i: (i >= 2, header[i]))
-    return [[r[i] if i < len(r) else None for i in order] for r in rows]
-
-
-def compare_html(host, path, name_cols=2, columns_by_header=False):
-    jh, jr = parse(fetch(JAVA, host, path))
-    ph, pr = parse(fetch(PY, host, path))
-    if columns_by_header:
-        jr, pr = by_header(jr), by_header(pr)
-    normalize_nan(jr, pr)
+def compare_html(host, path, name_cols=2, by_header=False):
+    jh, jr = parse_tables(fetch(JAVA, host, path).decode("utf-8"))
+    ph, pr = parse_tables(fetch(PY, host, path).decode("utf-8"))
+    if by_header:
+        jr, pr = columns_by_header(jr), columns_by_header(pr)
+    match_java_divide_by_zero(jr, pr)
     print(f"{host.split('.')[0]} {path}: java rows={len(jr)} python rows={len(pr)}")
     if jh != ph:
         print("  headings differ:", jh, "|", ph)
@@ -164,17 +100,15 @@ def compare_html(host, path, name_cols=2, columns_by_header=False):
 
 
 def compare_zip(host, path):
-    jz = zipfile.ZipFile(io.BytesIO(fetch(JAVA, host, path)))
-    pz = zipfile.ZipFile(io.BytesIO(fetch(PY, host, path)))
-    print(
-        f"{host.split('.')[0]} {path}: files java={jz.namelist()} python={pz.namelist()}"
-    )
+    jz = csv_files_in_zip(fetch(JAVA, host, path))
+    pz = csv_files_in_zip(fetch(PY, host, path))
+    print(f"{host.split('.')[0]} {path}: files java={list(jz)} python={list(pz)}")
     total = 0
-    for name in jz.namelist():
-        j = jz.read(name).decode("utf-8")
-        p = pz.read(name).decode("utf-8")
-        jl = [line.rstrip("\r") for line in j.split("\n")]
-        pl = [line.rstrip("\r") for line in p.split("\n")]
+    for name in jz:
+        j, p = jz[name], pz[name]
+        # Java's "" for an empty first cell reads the same in a spreadsheet.
+        jl = match_java_blank_first_cell(j.splitlines())
+        pl = p.splitlines()
         if j == p:
             print(f"  {name}: byte-identical")
             continue
@@ -202,4 +136,4 @@ if __name__ == "__main__":
     if kind == "zip":
         compare_zip(host, path)
     else:
-        compare_html(host, path, columns_by_header=(kind == "index"))
+        compare_html(host, path, by_header=(kind == "index"))

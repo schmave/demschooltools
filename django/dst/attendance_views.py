@@ -5,7 +5,7 @@ import math
 import zipfile
 from collections import defaultdict
 from datetime import date, datetime, time, timedelta
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponse
@@ -508,7 +508,7 @@ def _csv_name(person: Person) -> str:
 
 def get_daily_hours_file(
     all_dates: List[date],
-    person_date_attendance: Dict[str, Dict[date, AttendanceDay]],
+    person_date_attendance: Dict[Tuple[str, int], Dict[date, AttendanceDay]],
     org_config,
 ) -> bytes:
     csv_buffer = io.StringIO()
@@ -521,10 +521,11 @@ def get_daily_hours_file(
     writer.writerow(header)
 
     # Write data for each person
-    for name in sorted(person_date_attendance.keys()):
+    for key in sorted(person_date_attendance.keys()):
+        name = key[0]
         row = [name]
         for date_val in all_dates:
-            day = person_date_attendance[name].get(date_val)
+            day = person_date_attendance[key].get(date_val)
             if day is None or not day.start_time or not day.end_time:
                 # Show absence code or empty string
                 row.append(day.code if day and day.code is not None else "")
@@ -541,7 +542,7 @@ def get_daily_hours_file(
 
 def get_daily_signins_file(
     all_dates: List[date],
-    person_date_attendance: Dict[str, Dict[date, AttendanceDay]],
+    person_date_attendance: Dict[Tuple[str, int], Dict[date, AttendanceDay]],
     org_config,
 ) -> bytes:
     """Generate daily sign-ins CSV file matching Java implementation"""
@@ -555,11 +556,12 @@ def get_daily_signins_file(
     writer.writerow(header)
 
     # Write data for each person (2 rows per person: sign-in times, then sign-out times)
-    for name in sorted(person_date_attendance.keys()):
+    for key in sorted(person_date_attendance.keys()):
+        name = key[0]
         # Row 1: Sign-in times
         row = [name]
         for date_val in all_dates:
-            day = person_date_attendance[name].get(date_val)
+            day = person_date_attendance[key].get(date_val)
             if day is None or not day.start_time or not day.end_time:
                 # Show absence code or empty string
                 row.append(day.code if day and day.code is not None else "")
@@ -571,7 +573,7 @@ def get_daily_signins_file(
         # Row 2: Sign-out times (empty name)
         row = [""]
         for date_val in all_dates:
-            day = person_date_attendance[name].get(date_val)
+            day = person_date_attendance[key].get(date_val)
             if day is None or not day.start_time or not day.end_time:
                 # Show absence code or empty string
                 row.append(day.code if day and day.code is not None else "")
@@ -781,6 +783,8 @@ def attendance_download(request: DstHttpRequest):
         for week in weeks:
             name = _csv_name(week.person)
             monday_str = format_csv_date(week.monday, org_config)
+            # Differs from Java: extra_hours is a single-precision column, and
+            # Java printed it widened to a double (1234.55 as 1234.550048828125).
             writer.writerow([name, monday_str, "", "", "", str(week.extra_hours)])
 
         # Add CSV to ZIP with BOM for Excel compatibility
@@ -793,7 +797,9 @@ def attendance_download(request: DstHttpRequest):
 
         for day in days:
             name = _csv_name(day.person)
-            person_date_attendance[name][day.day] = day
+            # Differs from Java: Java keyed these rows by name alone, so two
+            # people with the same name shared one row, mixing their days.
+            person_date_attendance[(name, day.person_id)][day.day] = day
 
         # File 2: Daily hours matrix (daily_hours.csv)
         daily_hours_content = get_daily_hours_file(
