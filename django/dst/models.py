@@ -355,9 +355,9 @@ class AttendanceCode(models.Model):
         db_table = "attendance_code"
 
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
-    code = models.CharField(max_length=255, default="")
-    description = models.CharField(max_length=255, default="")
-    color = models.CharField(max_length=7, default="#000000")
+    code = models.CharField(max_length=64)
+    description = models.TextField()
+    color = models.CharField(max_length=16)
     counts_toward_attendance = models.BooleanField(default=False)
     not_counted = models.BooleanField(default=False)
 

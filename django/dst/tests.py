@@ -1,9 +1,27 @@
+import io
+import zipfile
+from datetime import date, time, timedelta
+
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from demschooltools.hashers import check_play_password, play_password_summary
 from dst.admin import PlayPasswordHashWidget
-from dst.models import Chapter, Entry, ManualChange, Organization, Section, User
+from dst.attendance_views import AttendanceStats, add_years, calculate_hours
+from dst.models import (
+    AttendanceDay,
+    AttendanceRule,
+    AttendanceWeek,
+    Chapter,
+    Entry,
+    ManualChange,
+    Organization,
+    Person,
+    Section,
+    Tag,
+    User,
+)
+from dst.org_config import get_org_config
 from dst.test_utils import (
     create_admin_user,
     create_test_org,
@@ -248,3 +266,150 @@ class EntryHistoryTests(TestCase):
         response = self.client.get(f"/viewChapter/{entry.section.chapter_id}")
 
         self.assertContains(response, f'href="/viewEntryHistory/{entry.id}"')
+
+
+class AttendanceHoursTests(SimpleTestCase):
+    def make_day(self, **fields):
+        fields.setdefault("start_time", time(9, 0))
+        fields.setdefault("end_time", time(15, 0))
+        return AttendanceDay(person_id=1, day=date(2025, 9, 1), **fields)
+
+    def test_hours_without_off_campus_time(self):
+        self.assertEqual(calculate_hours(self.make_day()), 6.0)
+
+    def test_subtracts_off_campus_time_less_exempted_minutes(self):
+        day = self.make_day(
+            off_campus_departure_time=time(11, 0),
+            off_campus_return_time=time(12, 0),
+            off_campus_minutes_exempted=30,
+        )
+        self.assertEqual(calculate_hours(day), 5.5)
+
+    def test_exempted_minutes_never_add_hours(self):
+        day = self.make_day(
+            off_campus_departure_time=time(11, 0),
+            off_campus_return_time=time(11, 15),
+            off_campus_minutes_exempted=60,
+        )
+        self.assertEqual(calculate_hours(day), 6.0)
+
+    def test_missing_or_backwards_times_count_as_zero(self):
+        self.assertEqual(calculate_hours(self.make_day(end_time=None)), 0.0)
+        self.assertEqual(calculate_hours(self.make_day(end_time=time(8, 0))), 0.0)
+
+    def test_add_years_handles_leap_day(self):
+        self.assertEqual(add_years(date(2024, 2, 29), 1), date(2025, 3, 1))
+        self.assertEqual(add_years(date(2024, 2, 29), -1), date(2023, 3, 1))
+        self.assertEqual(add_years(date(2025, 8, 1), 1), date(2026, 8, 1))
+
+
+class AttendanceStatsTests(SimpleTestCase):
+    def make_rule(self, id, person_id, min_hours):
+        return AttendanceRule(
+            id=id,
+            person_id=person_id,
+            min_hours=min_hours,
+            monday=True,
+            tuesday=True,
+            wednesday=True,
+            thursday=True,
+            friday=True,
+            exempt_from_fees=False,
+        )
+
+    def test_persons_own_rule_overrides_rule_for_everyone(self):
+        org = Organization(attendance_enable_partial_days=True)
+        # The person's rule has the lower id, so it would come first if the
+        # rules were applied in id order alone.
+        rules = [self.make_rule(1, 7, 4.0), self.make_rule(2, None, 6.0)]
+        stats = AttendanceStats(org, rules)
+
+        # Monday, 5 hours: partial under the general rule, full under the person's.
+        day = AttendanceDay(
+            person_id=7,
+            day=date(2025, 9, 1),
+            start_time=time(9, 0),
+            end_time=time(14, 0),
+        )
+        stats.process_day(day, 0, {})
+
+        self.assertEqual(stats.days_present, 1)
+        self.assertEqual(stats.partial_days_present, 0)
+
+
+class AttendanceViewTests(TestCase):
+    def setUp(self):
+        self.org = create_test_org()
+        self.user = create_admin_user(self.org)
+        log_in_as(self.client, self.user)
+
+        tag = Tag.objects.create(
+            organization=self.org, title="Students", show_in_attendance=True
+        )
+        self.person = Person.objects.create(
+            organization=self.org, first_name="Ada", last_name="Lovelace"
+        )
+        self.person.tags.add(tag)
+
+        self.monday = date(2025, 9, 1)
+        AttendanceWeek.objects.create(
+            person=self.person, monday=self.monday, extra_hours=1.5
+        )
+        for offset in range(5):
+            AttendanceDay.objects.create(
+                person=self.person,
+                day=self.monday + timedelta(days=offset),
+                start_time=time(9, 0),
+                end_time=time(15, 0),
+            )
+
+    def test_index_survives_bad_and_leap_day_dates(self):
+        for query in [
+            "",
+            "?start_date=not-a-date",
+            "?start_date=2024-02-29",
+            "?start_date=2025-08-01&end_date=2026-07-31&is_custom_date=true",
+        ]:
+            with self.subTest(query=query):
+                response = self.client.get("/attendance" + query)
+                self.assertEqual(response.status_code, 200)
+
+    def test_index_shows_stats(self):
+        response = self.client.get("/attendance?start_date=2025-08-01")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Lovelace")
+        # 5 days of 6 hours plus 1.5 extra hours
+        self.assertContains(response, "31.5")
+
+    def test_week_shows_summary(self):
+        response = self.client.get("/attendance/viewWeek?date=2025-09-03")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<td>5.0</td>")
+        self.assertContains(response, "<td>31.5</td>")
+        self.assertContains(response, "<td>6.3</td>")
+
+    def test_download_uses_org_date_format(self):
+        org_config = get_org_config(self.org)
+        org_config.euro_dates = True
+        self.addCleanup(setattr, org_config, "euro_dates", False)
+
+        response = self.client.get("/attendance/download?start_date=2025-08-01")
+        self.assertEqual(response.status_code, 200)
+
+        with zipfile.ZipFile(io.BytesIO(response.content)) as zip_file:
+            all_data = zip_file.read("attendance/all_data.csv").decode("utf-8-sig")
+            daily_hours = zip_file.read("attendance/daily_hours.csv").decode(
+                "utf-8-sig"
+            )
+
+        self.assertIn("Ada Lovelace,01-09-2025,,09:00:00,15:00:00,", all_data)
+        self.assertIn("Ada Lovelace,01-09-2025,,,,1.5", all_data)
+        self.assertTrue(daily_hours.startswith("Name,01-09-2025,02-09-2025"))
+        self.assertIn("Ada Lovelace,6.00,6.00", daily_hours)
+
+    def test_requires_attendance_role(self):
+        other = create_test_user(self.org, "nobody@example.com")
+        log_in_as(self.client, other)
+        for url in ["/attendance", "/attendance/viewWeek", "/attendance/download"]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)

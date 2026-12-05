@@ -7,7 +7,6 @@ from collections import defaultdict
 from datetime import date, datetime, time, timedelta
 from typing import Dict, List, Optional
 
-from django import forms
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpResponse
 from django.template.loader import render_to_string
@@ -17,7 +16,7 @@ from custodia.views import get_start_of_school_year
 from dst.models import (
     AttendanceCode,
     AttendanceDay,
-    AttendanceRule,  # noqa: F401
+    AttendanceRule,
     AttendanceWeek,
     Organization,
     Person,
@@ -26,7 +25,6 @@ from dst.models import (
 )
 from dst.org_config import get_org_config
 from dst.utils import (
-    DateToDatetimeField,
     DstHttpRequest,
     login_required,
     render_main_template,
@@ -125,13 +123,13 @@ class AttendanceStats:
 
         # Index the rules by person_id so that _get_current_attendance_rules is fast.
         self.person_to_rules = defaultdict(list)
-        for rule in rules:
+        for rule in sorted(rules, key=lambda r: r.id or 0):
             self.person_to_rules[rule.person_id].append(rule)
 
     def process_day(
         self, day: AttendanceDay, day_index: int, codes_map: Dict[str, AttendanceCode]
     ):
-        if day.code or not day.start_time or not day.end_time:
+        if day.code is not None or not day.start_time or not day.end_time:
             self._increment_code_count(codes_map.get(day.code), day_index)
         else:
             self._increment_attendance(day, day_index)
@@ -151,7 +149,7 @@ class AttendanceStats:
         self.absence_counts[code] += 1
 
     def _increment_attendance(self, day: AttendanceDay, index: int):
-        hours = self._calculate_hours(day)
+        hours = calculate_hours(day)
         self.total_hours += hours
 
         if self._is_partial_day(day, hours):
@@ -191,17 +189,14 @@ class AttendanceStats:
         if min_hours is not None and hours < min_hours:
             return True
 
-        if latest_start_time is not None and day.start_time:
-            if self._time_to_seconds(day.start_time) > self._time_to_seconds(
-                latest_start_time
-            ):
-                return True
+        if latest_start_time is not None and day.start_time > latest_start_time:
+            return True
 
-        if earliest_departure_time is not None and day.end_time:
-            if self._time_to_seconds(day.end_time) < self._time_to_seconds(
-                earliest_departure_time
-            ):
-                return True
+        if (
+            earliest_departure_time is not None
+            and day.end_time < earliest_departure_time
+        ):
+            return True
 
         return False
 
@@ -209,7 +204,9 @@ class AttendanceStats:
         return [
             rule
             for rule in (
-                self.person_to_rules[day.person_id] + self.person_to_rules[None]
+                # Later rules override earlier ones in _is_partial_day, so put the
+                # rules for everyone first and the person's own rules last.
+                self.person_to_rules[None] + self.person_to_rules[day.person_id]
             )
             if (
                 (rule.start_date is None or rule.start_date <= day.day)
@@ -233,38 +230,6 @@ class AttendanceStats:
         ]
 
         return weekday < 5 and day_fields[weekday]
-
-    def _time_to_seconds(self, time_obj: time) -> int:
-        """Convert time object to seconds since midnight"""
-        return time_obj.hour * 3600 + time_obj.minute * 60 + time_obj.second
-
-    def _calculate_hours(self, day: AttendanceDay) -> float:
-        if not day.start_time or not day.end_time:
-            return 0.0
-
-        start_seconds = self._time_to_seconds(day.start_time)
-        end_seconds = self._time_to_seconds(day.end_time)
-
-        if end_seconds <= start_seconds:
-            return 0.0
-
-        hours = (end_seconds - start_seconds) / 3600.0
-        off_hours = 0
-
-        # Subtract off-campus time if applicable
-        if day.off_campus_departure_time and day.off_campus_return_time:
-            off_start = self._time_to_seconds(day.off_campus_departure_time)
-            off_end = self._time_to_seconds(day.off_campus_return_time)
-
-            off_hours = (off_end - off_start) / 3600.0
-
-            if day.off_campus_minutes_exempted:
-                off_hours -= day.off_campus_minutes_exempted / 60.0
-
-            if off_hours < 0:
-                off_hours = 0
-
-        return max(0.0, hours - off_hours)
 
     def average_hours_per_day(self) -> float:
         total_days_attended = self.days_present + self.partial_days_present
@@ -377,7 +342,7 @@ def list_school_days(
     for day_date, day_list in groups.items():
         # Check if any attendance record indicates this was a school day
         for day in day_list:
-            is_absence = day.code and day.code != "_NS_"
+            is_absence = day.code is not None and day.code != "_NS_"
             is_attendance = day.start_time and day.end_time
             if is_absence or is_attendance:
                 school_days.append(day_list)
@@ -409,7 +374,7 @@ def get_total_hours(days: List[AttendanceDay], week: Optional[AttendanceWeek]) -
     result = 0.0
     for day in days:
         if day.code is None and day.start_time and day.end_time:
-            result += _calculate_day_hours(day)
+            result += calculate_hours(day)
 
     if week:
         result += week.extra_hours
@@ -428,6 +393,22 @@ def get_average_hours(
     return get_total_hours(days, week) / float(days_present)
 
 
+def add_years(d: date, years: int) -> date:
+    """
+    The same date `years` later (or earlier). Feb 29 becomes Mar 1 in a year
+    that isn't a leap year, as Java's Date.setYear() does.
+    """
+    try:
+        return d.replace(year=d.year + years)
+    except ValueError:
+        return date(d.year + years, 3, 1)
+
+
+def format_csv_date(d: date, org_config) -> str:
+    """Like Java's Application.yymmddDate()"""
+    return d.strftime("%d-%m-%Y" if org_config.euro_dates else "%Y-%m-%d")
+
+
 def adjust_to_previous_monday(d: date) -> date:
     """Adjust date to the previous Monday (or same day if already Monday)"""
     # weekday(): Monday=0, Sunday=6
@@ -437,50 +418,44 @@ def adjust_to_previous_monday(d: date) -> date:
     return d - timedelta(days=days_since_monday)
 
 
-class AttendanceIndexForm(forms.Form):
-    start_date = DateToDatetimeField(required=False)
-    end_date = DateToDatetimeField(required=False)
-    is_custom_date = forms.BooleanField(required=False)
-
-
 @login_required()
 def attendance_index(request: DstHttpRequest):
     """Main attendance index view"""
     if not request.user.hasRole(UserRole.ATTENDANCE):
         return HttpResponse("Access denied", status=403)
 
-    form = AttendanceIndexForm(request.GET)
-    assert form.is_valid()
+    current_year_start = get_start_of_school_year().date()
 
-    is_custom_date = form.cleaned_data["is_custom_date"]
-
-    if form.cleaned_data["start_date"]:
-        start_date = form.cleaned_data["start_date"]
-        end_date = form.cleaned_data["end_date"]
+    # Like Java's Attendance.index(): a date that doesn't parse means today.
+    start_date_str = request.GET.get("start_date", "")
+    end_date_str = request.GET.get("end_date", "")
+    if start_date_str:
+        start_date = parse_date_or_now(start_date_str)
+        is_custom_date = request.GET.get("is_custom_date", "") == "true"
+        end_date = parse_date_or_now(end_date_str) if end_date_str else None
     else:
-        start_date = get_start_of_school_year()
+        start_date = current_year_start
+        is_custom_date = False
         end_date = None
 
     if end_date is None:
-        # Default to one year from start date
-        end_date = date(start_date.year + 1, start_date.month, start_date.day)
+        end_date = add_years(start_date, 1)
 
     person_to_stats = map_people_to_stats(start_date, end_date, request.org)
     codes_map = get_codes_map(False, request.org)
 
     all_people_ids = list(person_to_stats.keys())
-    all_people = Person.objects.filter(id__in=all_people_ids).order_by(
-        "first_name", "last_name"
-    )
+    all_people = Person.objects.filter(
+        organization=request.org, id__in=all_people_ids
+    ).order_by("first_name", "last_name")
 
     all_codes = list(codes_map.keys())
-    current_people = get_attendance_people(request.org)
+    current_people = set(get_attendance_people(request.org))
 
-    prev_date = date(start_date.year - 1, start_date.month, start_date.day)
-    next_date = date(start_date.year + 1, start_date.month, start_date.day)
+    prev_date = add_years(start_date, -1)
+    next_date = add_years(start_date, 1)
 
     # Don't show next year if we're already at current year
-    current_year_start = get_start_of_school_year()
     if start_date >= current_year_start:
         next_date = None
 
@@ -511,7 +486,9 @@ def attendance_index(request: DstHttpRequest):
 
 
 def get_daily_hours_file(
-    all_dates: List[date], person_date_attendance: Dict[str, Dict[date, AttendanceDay]]
+    all_dates: List[date],
+    person_date_attendance: Dict[str, Dict[date, AttendanceDay]],
+    org_config,
 ) -> bytes:
     csv_buffer = io.StringIO()
     writer = csv.writer(csv_buffer)
@@ -519,7 +496,7 @@ def get_daily_hours_file(
     # Write header
     header = ["Name"]
     for d in all_dates:
-        header.append(d.strftime("%Y-%m-%d"))
+        header.append(format_csv_date(d, org_config))
     writer.writerow(header)
 
     # Write data for each person
@@ -529,10 +506,10 @@ def get_daily_hours_file(
             day = person_date_attendance[name].get(date_val)
             if day is None or not day.start_time or not day.end_time:
                 # Show absence code or empty string
-                row.append(day.code if day and day.code else "")
+                row.append(day.code if day and day.code is not None else "")
             else:
                 # Calculate and show hours
-                hours = _calculate_day_hours(day)
+                hours = calculate_hours(day)
                 row.append(f"{hours:.2f}")
         writer.writerow(row)
 
@@ -553,7 +530,7 @@ def get_daily_signins_file(
     # Write header
     header = ["Name"]
     for d in all_dates:
-        header.append(d.strftime("%Y-%m-%d"))
+        header.append(format_csv_date(d, org_config))
     writer.writerow(header)
 
     # Write data for each person (2 rows per person: sign-in times, then sign-out times)
@@ -564,7 +541,7 @@ def get_daily_signins_file(
             day = person_date_attendance[name].get(date_val)
             if day is None or not day.start_time or not day.end_time:
                 # Show absence code or empty string
-                row.append(day.code if day and day.code else "")
+                row.append(day.code if day and day.code is not None else "")
             else:
                 # Show start time in HH:mm format
                 row.append(day.start_time.strftime("%H:%M"))
@@ -576,7 +553,7 @@ def get_daily_signins_file(
             day = person_date_attendance[name].get(date_val)
             if day is None or not day.start_time or not day.end_time:
                 # Show absence code or empty string
-                row.append(day.code if day and day.code else "")
+                row.append(day.code if day and day.code is not None else "")
             else:
                 # Show end time in HH:mm format
                 row.append(day.end_time.strftime("%H:%M"))
@@ -587,54 +564,36 @@ def get_daily_signins_file(
     return csv_content.encode("utf-8")
 
 
-def _calculate_day_hours(day: AttendanceDay) -> float:
-    """Calculate hours for a single day (helper function) - matches Java getHours() exactly"""
+def _time_to_seconds(t: time) -> int:
+    return t.hour * 3600 + t.minute * 60 + t.second
+
+
+def calculate_hours(day: AttendanceDay) -> float:
+    """
+    Hours present on a day, less any off-campus time that wasn't exempted.
+    Like Java's AttendanceDay.getHours(), except that it never goes below zero.
+    """
     if not day.start_time or not day.end_time:
         return 0.0
 
-    # Convert to milliseconds to match Java Time.getTime() behavior
-    start_millis = (
-        day.start_time.hour * 3600000
-        + day.start_time.minute * 60000
-        + day.start_time.second * 1000
-        + day.start_time.microsecond // 1000
-    )
-    end_millis = (
-        day.end_time.hour * 3600000
-        + day.end_time.minute * 60000
-        + day.end_time.second * 1000
-        + day.end_time.microsecond // 1000
-    )
-
-    if end_millis <= start_millis:
+    start_seconds = _time_to_seconds(day.start_time)
+    end_seconds = _time_to_seconds(day.end_time)
+    if end_seconds <= start_seconds:
         return 0.0
 
-    # Calculate off-campus time in milliseconds
-    off_campus_time = 0
+    hours = (end_seconds - start_seconds) / 3600.0
+    off_hours = 0.0
+
     if day.off_campus_departure_time and day.off_campus_return_time:
-        off_start_millis = (
-            day.off_campus_departure_time.hour * 3600000
-            + day.off_campus_departure_time.minute * 60000
-            + day.off_campus_departure_time.second * 1000
-            + day.off_campus_departure_time.microsecond // 1000
-        )
-        off_end_millis = (
-            day.off_campus_return_time.hour * 3600000
-            + day.off_campus_return_time.minute * 60000
-            + day.off_campus_return_time.second * 1000
-            + day.off_campus_return_time.microsecond // 1000
-        )
-
-        off_campus_time = off_end_millis - off_start_millis
-
-        # Subtract exempted minutes (convert to milliseconds)
+        off_hours = (
+            _time_to_seconds(day.off_campus_return_time)
+            - _time_to_seconds(day.off_campus_departure_time)
+        ) / 3600.0
         if day.off_campus_minutes_exempted:
-            off_campus_time -= day.off_campus_minutes_exempted * 60 * 1000
-            if off_campus_time < 0:
-                off_campus_time = 0
+            off_hours -= day.off_campus_minutes_exempted / 60.0
+        off_hours = max(0.0, off_hours)
 
-    # Match Java calculation exactly: (endTime.getTime() - startTime.getTime() - off_campus_time) / (1000.0 * 60 * 60)
-    return (end_millis - start_millis - off_campus_time) / (1000.0 * 60 * 60)
+    return max(0.0, hours - off_hours)
 
 
 @login_required()
@@ -686,6 +645,18 @@ def view_week(request: DstHttpRequest):
     all_people.update(person_to_week.keys())
     all_people = sorted(all_people, key=lambda p: (p.first_name, p.last_name))
 
+    # Java shows these only for people with both days and a week this week.
+    person_to_summary = {}
+    for person in all_people:
+        if person in person_to_days and person in person_to_week:
+            person_days = person_to_days[person]
+            week = person_to_week[person]
+            person_to_summary[person] = {
+                "days_present": get_days_present(person_days),
+                "total_hours": get_total_hours(person_days, week),
+                "average_hours": get_average_hours(person_days, week),
+            }
+
     # Get codes map
     codes_map = get_codes_map(True, org)
 
@@ -702,6 +673,7 @@ def view_week(request: DstHttpRequest):
                 "people": all_people,
                 "person_to_days": person_to_days,
                 "person_to_week": person_to_week,
+                "person_to_summary": person_to_summary,
                 "org_config": org_config,
             },
         ),
@@ -720,9 +692,9 @@ def attendance_download(request: DstHttpRequest):
     start_date = (
         parse_date_or_now(start_date_str)
         if start_date_str
-        else get_start_of_school_year()
+        else get_start_of_school_year().date()
     )
-    end_date = date(start_date.year + 1, start_date.month, start_date.day)
+    end_date = add_years(start_date, 1)
 
     # Get all attendance days
     days = (
@@ -765,9 +737,9 @@ def attendance_download(request: DstHttpRequest):
         # Write attendance days
         for day in days:
             name = f"{day.person.first_name} {day.person.last_name}"
-            day_str = day.day.strftime("%Y-%m-%d")
+            day_str = format_csv_date(day.day, org_config)
 
-            if day.code:
+            if day.code is not None:
                 writer.writerow([name, day_str, day.code, "", "", ""])
             else:
                 start_time = (
@@ -779,7 +751,7 @@ def attendance_download(request: DstHttpRequest):
         # Write attendance weeks (extra hours)
         for week in weeks:
             name = f"{week.person.first_name} {week.person.last_name}"
-            monday_str = week.monday.strftime("%Y-%m-%d")
+            monday_str = format_csv_date(week.monday, org_config)
             writer.writerow([name, monday_str, "", "", "", str(week.extra_hours)])
 
         # Add CSV to ZIP with BOM for Excel compatibility
@@ -795,7 +767,9 @@ def attendance_download(request: DstHttpRequest):
             person_date_attendance[name][day.day] = day
 
         # File 2: Daily hours matrix (daily_hours.csv)
-        daily_hours_content = get_daily_hours_file(all_dates, person_date_attendance)
+        daily_hours_content = get_daily_hours_file(
+            all_dates, person_date_attendance, org_config
+        )
         zip_file.writestr("attendance/daily_hours.csv", daily_hours_content)
 
         # File 3: Daily sign-ins matrix (daily_signins.csv)

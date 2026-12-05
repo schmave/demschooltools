@@ -81,6 +81,7 @@ def view_entry_history(request: DstHttpRequest, entry_id: int):
 
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "view_manual_changes.html",
             {
