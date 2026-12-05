@@ -463,8 +463,9 @@ def attendance_index(request: DstHttpRequest):
     prev_date = add_years(start_date, -1)
     next_date = add_years(start_date, 1)
 
-    # Don't show next year if we're already at current year
-    if start_date >= current_year_start:
+    # Like Java: no "Next Year" link when the start date is in the calendar
+    # year the current school year starts in.
+    if start_date.year == current_year_start.year:
         next_date = None
 
     org_config = get_org_config(request.org)

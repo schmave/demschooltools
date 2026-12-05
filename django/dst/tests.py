@@ -5,6 +5,7 @@ from datetime import date, time, timedelta
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
+from custodia.views import get_start_of_school_year
 from demschooltools.hashers import check_play_password, play_password_summary
 from dst.admin import PlayPasswordHashWidget
 from dst.attendance_views import AttendanceStats, add_years, calculate_hours
@@ -389,6 +390,18 @@ class AttendanceViewTests(TestCase):
             with self.subTest(query=query):
                 response = self.client.get("/attendance" + query)
                 self.assertEqual(response.status_code, 200)
+
+    def test_next_year_link_follows_java(self):
+        year = get_start_of_school_year().year
+        for start, shown in [
+            (date(year, 8, 1), False),
+            # Same calendar year as the school year's start, before August.
+            (date(year, 3, 1), False),
+            (date(year - 1, 8, 1), True),
+        ]:
+            with self.subTest(start=start):
+                response = self.client.get(f"/attendance?start_date={start}")
+                self.assertEqual("Next Year" in response.content.decode(), shown)
 
     def test_index_shows_stats(self):
         response = self.client.get("/attendance?start_date=2025-08-01")
