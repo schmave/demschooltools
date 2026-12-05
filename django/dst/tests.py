@@ -152,6 +152,12 @@ class AdminSetPasswordTests(TestCase):
         self.assertEqual(self.target.password, "")
 
 
+class CreateTestOrgTests(TestCase):
+    def test_rejects_name_without_org_config(self):
+        with self.assertRaises(ValueError):
+            create_test_org(name="Not A Configured School")
+
+
 def create_entry(org: Organization, title: str = "No running", **fields) -> Entry:
     chapter = Chapter.objects.create(organization=org, num="1", title="Safety")
     section = Section.objects.create(chapter=chapter, num="A", title="Indoors")
@@ -162,8 +168,7 @@ def create_entry(org: Organization, title: str = "No running", **fields) -> Entr
 
 class EntryHistoryTests(TestCase):
     def setUp(self):
-        # Manual pages need an organization that has an OrgConfig.
-        self.org = create_test_org(name="DemSchoolTools sandbox area")
+        self.org = create_test_org()
         self.user = create_test_user(self.org, "staff@example.com")
         log_in_as(self.client, self.user)
 
