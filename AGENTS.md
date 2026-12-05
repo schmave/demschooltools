@@ -51,7 +51,7 @@ Run commands from `django/`.
 
 ## Linting
 
-prek runs every linter and formatter (ruff, djhtml, eslint, prettier) before each commit, configured in `.pre-commit-config.yaml`. Install it once from `django/` with `uv run prek install` (the JS hooks need `npm install` in `react/`), and run it by hand with `uv run prek run --all-files`. Formatters rewrite files; stage their changes and commit again. Leave no lint warnings.
+prek runs every linter and formatter (ruff, djhtml, eslint, prettier) before each commit, configured in `.pre-commit-config.yaml`. It is a prek workspace: `django/` and `react/` each have their own config, whose hooks run from that folder. From the repo root, install it once with `uv run --project django prek install` (the JS hooks need `npm install` in `react/`), and run it by hand with `uv run --project django prek run --all-files`. Formatters rewrite files; stage their changes and commit again. Leave no lint warnings.
 
 ## Dependencies, secrets and data
 
@@ -72,4 +72,4 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 
 ## Before you finish
 
-Run the backend tests and `uv run prek run --all-files`, and list any checks you could not run. When a requirement is unclear or would break a rule above, ask.
+Run the backend tests and `uv run --project django prek run --all-files` (from the repo root), and list any checks you could not run. When a requirement is unclear or would break a rule above, ask.
