@@ -24,7 +24,7 @@ jobs:
             UV_NO_SYNC: '1'
         steps:
             - uses: actions/checkout@v7
-            - uses: astral-sh/setup-uv@v10
+            - uses: astral-sh/setup-uv@v10.4.2 # Publishes only exact version tags
               with:
                   enable-cache: true
                   cache-dependency-glob: django/uv.lock
