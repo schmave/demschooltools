@@ -1,9 +1,13 @@
 from datetime import date
 from decimal import Decimal
 
+from auditlog.models import AuditlogHistoryField
+from auditlog.registry import auditlog
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.db.models.functions import Now
+
+from demschooltools.hashers import check_play_password, make_play_password
 
 
 class Organization(models.Model):
@@ -100,6 +104,8 @@ class Tag(models.Model):
     show_in_account_balances = models.BooleanField(default=False)
     show_in_roles = models.BooleanField(default=True)
 
+    history = AuditlogHistoryField()
+
 
 class Person(models.Model):
     class Meta:
@@ -150,6 +156,8 @@ class Person(models.Model):
     # Custodia fields
     custodia_show_as_absent = models.DateField(null=True, blank=True)
     custodia_start_date = models.DateField(null=True, blank=True)
+
+    history = AuditlogHistoryField()
 
     def get_name(self):
         return self.display_name or self.first_name
@@ -232,6 +240,8 @@ class RoleRecord(models.Model):
     role_name = models.TextField()
     date_created = models.DateTimeField()
 
+    history = AuditlogHistoryField()
+
 
 class RoleRecordMember(models.Model):
     class Meta:
@@ -253,6 +263,7 @@ class AttendanceRule(models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
     category = models.TextField(null=True, blank=True)
     person = models.ForeignKey(Person, on_delete=models.PROTECT, null=True, blank=True)
+    person_id: int
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     monday = models.BooleanField()
@@ -266,23 +277,7 @@ class AttendanceRule(models.Model):
     earliest_departure_time = models.TimeField(null=True, blank=True)
     exempt_from_fees = models.BooleanField()
 
-    category = models.CharField(max_length=255, null=True, blank=True)
-    person = models.ForeignKey(Person, on_delete=models.PROTECT, null=True, blank=True)
-    person_id: int
-    start_date = models.DateField(null=True, blank=True)
-    end_date = models.DateField(null=True, blank=True)
-
-    monday = models.BooleanField(default=False)
-    tuesday = models.BooleanField(default=False)
-    wednesday = models.BooleanField(default=False)
-    thursday = models.BooleanField(default=False)
-    friday = models.BooleanField(default=False)
-
-    absence_code = models.CharField(max_length=255, null=True, blank=True)
-    min_hours = models.FloatField(null=True, blank=True)
-    latest_start_time = models.TimeField(null=True, blank=True)
-    earliest_departure_time = models.TimeField(null=True, blank=True)
-    exempt_from_fees = models.BooleanField(default=False)
+    history = AuditlogHistoryField()
 
 
 class Comment(models.Model):
@@ -341,6 +336,8 @@ class NotificationRule(models.Model):
     email = models.TextField()
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
 
+    history = AuditlogHistoryField()
+
 
 class MailchimpSync(models.Model):
     class Meta:
@@ -363,6 +360,8 @@ class AttendanceCode(models.Model):
     color = models.CharField(max_length=7, default="#000000")
     counts_toward_attendance = models.BooleanField(default=False)
     not_counted = models.BooleanField(default=False)
+
+    history = AuditlogHistoryField()
 
 
 class AttendanceDay(models.Model):
@@ -736,9 +735,31 @@ class User(AbstractUser):
 
     roles: "models.Manager[UserRole]"
 
+    history = AuditlogHistoryField()
+
     # Disable Django's normal group & permission setup for admin access.
     groups = None
     user_permissions = None
+
+    # Passwords are stored in the format the Play app checks at login. See
+    # demschooltools/hashers.py.
+    def set_password(self, raw_password):
+        if raw_password is None:
+            self.set_unusable_password()
+        else:
+            self.password = make_play_password(raw_password)
+            self._password = raw_password
+
+    def check_password(self, raw_password) -> bool:
+        return check_play_password(raw_password, self.password)
+
+    def set_unusable_password(self):
+        # Play treats an empty hashed_password as "password login is not
+        # enabled", and would error on Django's usual "!..." marker.
+        self.password = ""
+
+    def has_usable_password(self) -> bool:
+        return bool(self.password)
 
     def hasRole(self, desired_role: str) -> bool:
         for role in self.roles.values_list("role", flat=True):
@@ -817,3 +838,13 @@ class AllowedIp(models.Model):
 
     ip = models.TextField(primary_key=True)
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
+
+
+auditlog.register(AttendanceCode)
+auditlog.register(AttendanceRule)
+auditlog.register(Entry)
+auditlog.register(NotificationRule)
+auditlog.register(Person)
+auditlog.register(RoleRecord)
+auditlog.register(Tag)
+auditlog.register(User, mask_fields=["password"])

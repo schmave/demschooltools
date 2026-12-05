@@ -10,7 +10,7 @@ from django.db.transaction import atomic
 from django.forms import Form, ModelForm, TextInput, ValidationError
 from django.http import HttpResponseNotFound
 from django.http.response import HttpResponse as HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import escape
@@ -65,6 +65,33 @@ def view_manual(request: DstHttpRequest):
 class ManualChangesForm(Form):
     begin_date = DateToDatetimeField()
     end_date = DateToDatetimeField(required=False)
+
+
+@login_required()
+def view_entry_history(request: DstHttpRequest, entry_id: int):
+    # all_objects, so that the history of a deleted entry can still be viewed.
+    entry = get_object_or_404(
+        Entry.all_objects.select_related("section__chapter"),
+        id=entry_id,
+        section__chapter__organization=request.org,
+    )
+    changes = entry.changes.select_related("user").order_by("date_entered", "id")
+
+    entry_name = f"{entry.number()} {entry.title}"
+
+    return render_main_template(
+        request,
+        render_to_string(
+            "view_manual_changes.html",
+            {
+                "changes": changes,
+                "org_config": get_org_config(request.org),
+                "entry": entry,
+                "entry_name": entry_name,
+            },
+        ),
+        "Changes to " + entry_name,
+    )
 
 
 @login_required()

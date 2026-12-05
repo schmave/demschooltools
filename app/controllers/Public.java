@@ -6,11 +6,16 @@ import com.typesafe.config.Config;
 import java.util.*;
 import javax.inject.Inject;
 import javax.inject.Singleton;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 import models.*;
 import org.mindrot.jbcrypt.BCrypt;
 import play.Environment;
 import play.api.libs.mailer.MailerClient;
 import play.cache.SyncCacheApi;
+import play.data.Form;
+import play.data.FormFactory;
+import play.data.validation.Constraints;
 import play.i18n.MessagesApi;
 import play.mvc.Controller;
 import play.mvc.Http;
@@ -29,6 +34,7 @@ public class Public extends Controller {
   public static Config sConfig;
   MailerClient mMailer;
   final MessagesApi mMessagesApi;
+  FormFactory mFormFactory;
 
   @Inject
   public Public(
@@ -38,7 +44,8 @@ public class Public extends Controller {
       final Environment environment,
       final Config config,
       final MailerClient mailer,
-      MessagesApi messagesApi) {
+      MessagesApi messagesApi,
+      final FormFactory formFactory) {
     mPlayAuth = playAuth;
     mAuth = auth;
     sCache = cache;
@@ -46,6 +53,7 @@ public class Public extends Controller {
     sConfig = config;
     mMailer = mailer;
     mMessagesApi = messagesApi;
+    mFormFactory = formFactory;
   }
 
   public Result facebookDeleteInfo() {
@@ -76,13 +84,28 @@ public class Public extends Controller {
             mMessagesApi.preferred(request)));
   }
 
-  public Result doLogin(Http.Request request) {
-    final Map<String, String[]> values = request.body().asFormUrlEncoded();
+  @Data
+  @NoArgsConstructor
+  public static class LoginData {
+    @Constraints.Required private String email;
 
-    String email = values.get("email")[0];
+    @Constraints.Required private String password;
+
+    private String noredirect;
+  }
+
+  public Result doLogin(Http.Request request) {
+    Form<LoginData> loginForm = mFormFactory.form(LoginData.class).bindFromRequest(request);
+    if (loginForm.hasErrors()) {
+      return badRequest("Invalid data");
+    }
+
+    LoginData data = loginForm.get();
+
+    String email = data.getEmail();
     User u = User.findByEmail(email);
 
-    String password = values.get("password")[0];
+    String password = data.getPassword();
 
     if (u != null && u.getHashedPassword().length() > 0) {
       if (BCrypt.checkpw(password, u.getHashedPassword())) {
@@ -91,7 +114,8 @@ public class Public extends Controller {
     }
 
     Result result;
-    if (values.get("noredirect") != null) {
+
+    if (data.getNoredirect() != null) {
       result = unauthorized();
     } else {
       result = redirect(routes.Public.index());

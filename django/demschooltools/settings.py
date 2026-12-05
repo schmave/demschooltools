@@ -47,6 +47,7 @@ INSTALLED_APPS = [
     "django_vite",
     "custodia",
     "dst",
+    "auditlog",
 ] + (["silk"] if SILK_ENABLED else [])
 
 AUTH_USER_MODEL = "dst.User"
@@ -74,7 +75,10 @@ MIDDLEWARE = (["silk.middleware.SilkyMiddleware"] if SILK_ENABLED else []) + [
     "demschooltools.middleware.TimezoneMiddleware",
     # "pyinstrument.middleware.ProfilerMiddleware",  # add "profile" as a GET arg to see a profile or look in the filesystem
     "rollbar.contrib.django.middleware.RollbarNotifierMiddlewareExcluding404",
+    "auditlog.middleware.AuditlogMiddleware",
 ]
+
+AUDITLOG_USE_BASE_MANAGER = True
 
 ROLLBAR_FRONTEND_TOKEN = os.environ.get("ROLLBAR_FRONTEND_TOKEN", "")
 ROLLBAR_ENVIRONMENT = "development"
@@ -176,11 +180,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
     },
-]
-
-PASSWORD_HASHERS = [
-    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
-    "django.contrib.auth.hashers.BCryptPasswordHasher",  # For reading passwords hashed by Custodia
 ]
 
 # Internationalization

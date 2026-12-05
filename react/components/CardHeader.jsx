@@ -1,12 +1,12 @@
-import React from 'react';
-import { CardHeader as MuiCardHeader } from '@mui/material';
+import { CardHeader as MuiCardHeader } from "@mui/material";
+import React from "react";
 
 const CardHeader = React.forwardRef(({ sx, ...props }, ref) => {
   return (
     <MuiCardHeader
       ref={ref}
       sx={{
-        '&.MuiCardHeader-root': {
+        "&.MuiCardHeader-root": {
           paddingBottom: (theme) => theme.spacing(1.5),
         },
         ...sx,
@@ -16,6 +16,6 @@ const CardHeader = React.forwardRef(({ sx, ...props }, ref) => {
   );
 });
 
-CardHeader.displayName = 'CardHeader';
+CardHeader.displayName = "CardHeader";
 
 export default CardHeader;

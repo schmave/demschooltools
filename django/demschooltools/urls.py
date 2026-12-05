@@ -17,6 +17,7 @@ Including another URLconf
 from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path, register_converter
+from django.views.generic import RedirectView
 
 from custodia.views import (
     AbsentView,
@@ -34,6 +35,7 @@ from custodia.views import (
     StudentsTodayView,
     SwipeView,
 )
+from demschooltools.auth import play_logout
 from dst.attendance_views import (
     SignInSheetView,
     attendance_download,
@@ -49,6 +51,7 @@ from dst.manual_views import (
     print_manual_chapter,
     search_manual,
     view_chapter,
+    view_entry_history,
     view_manual,
     view_manual_changes,
 )
@@ -68,6 +71,11 @@ register_converter(NegativeIntConverter, "negint")
 
 
 urlpatterns = [
+    # Users log in and out only through Play. Django's own admin login form would
+    # call PlaySessionBackend.authenticate(), which raises NotImplementedError,
+    # and its logout would leave the PLAY_SESSION cookie that logs users back in.
+    path("admin/login/", RedirectView.as_view(url="/login")),
+    path("admin/logout/", play_logout),
     path("admin/", admin.site.urls),
     path(
         "custodia-api/",
@@ -111,6 +119,7 @@ urlpatterns = [
     path("addEntry/<int:section_id>", CreateUpdateEntry.as_view()),
     path("editEntry", CreateUpdateEntry.as_view()),
     path("editEntry/<int:object_id>", CreateUpdateEntry.as_view()),
+    path("viewEntryHistory/<int:entry_id>", view_entry_history),
     path("viewEntry/", preview_entry),
     path("viewEntry/<int:object_id>", preview_entry),
     path("", IndexView.as_view()),

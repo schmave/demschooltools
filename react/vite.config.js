@@ -9,7 +9,7 @@ const __dirname = dirname(__filename);
 
 const DEV_PORT = 8082;
 
-export default ({ command, mode }) =>
+export default () =>
   defineConfig({
     plugins: [react(), visualizer()],
     publicDir: false, // Django handles static files
@@ -21,7 +21,7 @@ export default ({ command, mode }) =>
         input: {
           custodia: resolve(__dirname, "custodia", "js", "app.jsx"),
           custodia_css: resolve(__dirname, "custodia", "js", "cssonly.js"),
-          reactapp:  resolve(__dirname, "index.jsx"),
+          reactapp: resolve(__dirname, "index.jsx"),
         },
       },
       manifest: "manifest.json", // django-vite requires this

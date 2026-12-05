@@ -1,7 +1,8 @@
-import React from 'react';
-import Box from './Box';
-import Typography from './Typography';
-import { combineSx } from '../utils';
+import React from "react";
+
+import { combineSx } from "../utils";
+import Box from "./Box";
+import Typography from "./Typography";
 
 const useNormalizedBounds = (maxSize, minSize) =>
   React.useMemo(() => {
@@ -23,7 +24,7 @@ const useNormalizedRows = (maxRows) =>
 
 const useNumericLineHeight = (lineHeight) =>
   React.useMemo(() => {
-    if (typeof lineHeight === 'number' && Number.isFinite(lineHeight)) {
+    if (typeof lineHeight === "number" && Number.isFinite(lineHeight)) {
       return Math.max(0.5, lineHeight);
     }
     const parsed = parseFloat(lineHeight);
@@ -65,8 +66,8 @@ const FitText = ({
     return () => {
       if (
         resizeFrame.current !== null &&
-        typeof window !== 'undefined' &&
-        typeof window.cancelAnimationFrame === 'function'
+        typeof window !== "undefined" &&
+        typeof window.cancelAnimationFrame === "function"
       ) {
         window.cancelAnimationFrame(resizeFrame.current);
         resizeFrame.current = null;
@@ -96,9 +97,9 @@ const FitText = ({
     }
 
     const runBinarySearch = (wrapEnabled) => {
-      text.style.whiteSpace = wrapEnabled ? 'normal' : 'nowrap';
-      text.style.wordBreak = wrapEnabled ? 'break-word' : 'normal';
-      text.style.overflowWrap = wrapEnabled ? 'anywhere' : 'normal';
+      text.style.whiteSpace = wrapEnabled ? "normal" : "nowrap";
+      text.style.wordBreak = wrapEnabled ? "break-word" : "normal";
+      text.style.overflowWrap = wrapEnabled ? "anywhere" : "normal";
 
       let low = minBound;
       let high = maxBound;
@@ -108,12 +109,9 @@ const FitText = ({
       const checkOverflow = (size) => {
         const horizontalOverflow = text.scrollWidth - widthLimit > 0.5;
         const maxLineCount = wrapEnabled ? normalizedMaxRows : 1;
-        const maxHeight =
-          numericLineHeight * size * maxLineCount;
+        const maxHeight = numericLineHeight * size * maxLineCount;
         const heightOverflow =
-          wrapEnabled && Number.isFinite(maxHeight)
-            ? text.scrollHeight - maxHeight > 0.5
-            : false;
+          wrapEnabled && Number.isFinite(maxHeight) ? text.scrollHeight - maxHeight > 0.5 : false;
 
         return horizontalOverflow || heightOverflow;
       };
@@ -150,16 +148,13 @@ const FitText = ({
     if (allowWrap) {
       const wrapResult = runBinarySearch(true);
 
-      if (
-        wrapResult.fits &&
-        (!singleLineResult.fits || wrapResult.size > singleLineResult.size)
-      ) {
+      if (wrapResult.fits && (!singleLineResult.fits || wrapResult.size > singleLineResult.size)) {
         targetSize = wrapResult.size;
         shouldWrap = true;
       } else {
-        text.style.whiteSpace = 'nowrap';
-        text.style.wordBreak = 'normal';
-        text.style.overflowWrap = 'normal';
+        text.style.whiteSpace = "nowrap";
+        text.style.wordBreak = "normal";
+        text.style.overflowWrap = "normal";
         text.style.fontSize = `${singleLineResult.size}px`;
       }
     }
@@ -173,17 +168,17 @@ const FitText = ({
       setIsWrapped(shouldWrap);
     } else {
       text.style.fontSize = `${clampedTarget}px`;
-      text.style.whiteSpace = shouldWrap ? 'normal' : 'nowrap';
-      text.style.wordBreak = shouldWrap ? 'break-word' : 'normal';
-      text.style.overflowWrap = shouldWrap ? 'anywhere' : 'normal';
+      text.style.whiteSpace = shouldWrap ? "normal" : "nowrap";
+      text.style.wordBreak = shouldWrap ? "break-word" : "normal";
+      text.style.overflowWrap = shouldWrap ? "anywhere" : "normal";
     }
   }, [allowWrap, minBound, maxBound, normalizedMaxRows, numericLineHeight]);
 
   const scheduleMeasure = React.useCallback(() => {
     const canUseRaf =
-      typeof window !== 'undefined' &&
-      typeof window.requestAnimationFrame === 'function' &&
-      typeof window.cancelAnimationFrame === 'function';
+      typeof window !== "undefined" &&
+      typeof window.requestAnimationFrame === "function" &&
+      typeof window.cancelAnimationFrame === "function";
 
     if (!canUseRaf) {
       measure();
@@ -205,7 +200,7 @@ const FitText = ({
 
   React.useEffect(() => {
     const container = containerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') {
+    if (!container || typeof ResizeObserver === "undefined") {
       return;
     }
 
@@ -221,14 +216,14 @@ const FitText = ({
 
   const resolvedContainerSx = combineSx(
     {
-      position: 'relative',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      overflow: 'hidden',
-      width: '100%',
-      height: '100%',
-      whiteSpace: isWrapped ? 'normal' : 'nowrap',
+      position: "relative",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      overflow: "hidden",
+      width: "100%",
+      height: "100%",
+      whiteSpace: isWrapped ? "normal" : "nowrap",
     },
     containerSx,
     containerPropsSx,
@@ -236,16 +231,16 @@ const FitText = ({
 
   const resolvedTypographySx = combineSx(
     {
-      fontSize: 'inherit',
-      lineHeight: 'inherit',
-      width: '100%',
+      fontSize: "inherit",
+      lineHeight: "inherit",
+      width: "100%",
       margin: 0,
-      display: 'block',
+      display: "block",
     },
     sx,
   );
 
-  const textAlign = typographyProps.align ?? 'inherit';
+  const textAlign = typographyProps.align ?? "inherit";
 
   return (
     <Box ref={containerRef} sx={resolvedContainerSx} {...restContainerProps}>
@@ -254,8 +249,8 @@ const FitText = ({
         sx={{
           fontSize: `${fontSize}px`,
           lineHeight,
-          width: '100%',
-          display: 'block',
+          width: "100%",
+          display: "block",
           textAlign,
         }}
       >

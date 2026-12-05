@@ -1,2 +1,4 @@
 django: uv run manage.py migrate && uv run manage.py runserver
 react: cd ../react && npm install && npm run watch
+# Play waits for Enter/EOF on stdin to stop "run"; keep stdin open so it stays up under honcho.
+play: cd .. && tail -f /dev/null | ./sbt.sh -Dsbt.supershell=false run

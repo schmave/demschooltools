@@ -1,7 +1,8 @@
-import React from 'react';
-import { Modal } from '@mui/material';
-import Box from './Box';
-import { combineSx } from '../utils';
+import { Modal } from "@mui/material";
+import React from "react";
+
+import { combineSx } from "../utils";
+import Box from "./Box";
 
 const mergeContentProps = (contentProps = {}) => {
   const { sx, variant, ...rest } = contentProps;
@@ -9,7 +10,7 @@ const mergeContentProps = (contentProps = {}) => {
 
   return {
     ...rest,
-    variant: ['modalContent', ...variantList],
+    variant: ["modalContent", ...variantList],
     sx,
   };
 };
@@ -22,8 +23,8 @@ const mergeSlotProps = (slotProps = {}) => {
       ...backdrop,
       sx: combineSx(
         {
-          bgcolor: 'rgba(15, 23, 42, 0.45)',
-          backdropFilter: 'blur(2px)',
+          bgcolor: "rgba(15, 23, 42, 0.45)",
+          backdropFilter: "blur(2px)",
         },
         backdrop.sx,
       ),

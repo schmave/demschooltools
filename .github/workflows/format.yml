@@ -3,7 +3,7 @@ name: Format
 on: [pull_request]
 
 jobs:
-    formatting:
+    java:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
@@ -13,3 +13,30 @@ jobs:
               with:
                   args: '--replace'
                   release-name: 'v1.28.0' # See https://github.com/axel-op/googlejavaformat-action/issues/39
+
+    # Runs the same prek hooks as the git pre-commit hook (see
+    # .pre-commit-config.yaml), and fails if any of them fails or rewrites a file.
+    prek:
+        runs-on: ubuntu-latest
+        env:
+            # The hooks call `uv run`; use the venv synced below as is, without
+            # syncing the whole project (psycopg2 would need to build from source).
+            UV_NO_SYNC: '1'
+        steps:
+            - uses: actions/checkout@v7
+            - uses: astral-sh/setup-uv@v10.4.2 # Publishes only exact version tags
+              with:
+                  enable-cache: true
+                  cache-dependency-glob: django/uv.lock
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 22
+                  cache: npm
+                  cache-dependency-path: react/package-lock.json
+            - name: Install the dev tools pinned in django/uv.lock
+              run: uv sync --project django --locked --only-dev
+            - name: Install the JS tools pinned in react/package-lock.json
+              run: npm ci --no-audit --no-fund
+              working-directory: react
+            - name: Run prek
+              run: uv run --project django prek run --all-files --show-diff-on-failure

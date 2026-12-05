@@ -27,4 +27,15 @@ $JAVA_HOME/bin/java --version | grep "$JAVA_VERSION.0" \
     || (echo "Java $JAVA_VERSION not found in JAVA_HOME!"; exit 1)
 
 HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-/usr/local}"
-$HOMEBREW_PREFIX/bin/sbt $@
+SBT="$HOMEBREW_PREFIX/bin/sbt"
+if [ ! -x "$SBT" ]
+then
+    SBT="$(command -v sbt || true)"
+fi
+if [ -z "$SBT" ]
+then
+    echo "sbt not found in $HOMEBREW_PREFIX/bin or on your PATH. Please install sbt."
+    exit 1
+fi
+
+"$SBT" "$@"

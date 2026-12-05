@@ -10,7 +10,7 @@ lazy val authLibrary = (project in file("authLibrary"))
   .settings(
     libraryDependencies ++= Seq(
       "org.apache.httpcomponents" % "httpclient" % "4.5.14",
-      "org.apache.commons" % "commons-lang3" % "3.12.0",
+      "org.apache.commons" % "commons-lang3" % "3.22.0",
       javaWs,
       ehcache
     )
@@ -21,7 +21,7 @@ lazy val modelsLibrary = (project in file("modelsLibrary"))
   .settings(
     libraryDependencies ++= Seq(
       "com.typesafe.play" %% "play-mailer" % "8.0.1",
-      "org.projectlombok" % "lombok" % "1.18.26"
+      "org.projectlombok" % "lombok" % "1.18.48"
     )
   )
   .aggregate(authLibrary)
@@ -31,7 +31,7 @@ lazy val root = (project in file("."))
   .enablePlugins(PlayJava, PlayEbean)
   .settings(
     libraryDependencies ++= Seq(
-      "org.apache.httpcomponents.client5" % "httpclient5" % "5.4.2"
+      "org.apache.httpcomponents.client5" % "httpclient5" % "5.6.5"
     )
   )
   .aggregate(modelsLibrary, authLibrary)
@@ -52,14 +52,14 @@ libraryDependencies ++= Seq(
   javaJdbc,
   ehcache,
   guice,
-  "org.postgresql" % "postgresql" % "42.5.4",
+  "org.postgresql" % "postgresql" % "42.7.15",
   "com.typesafe.play" %% "play-mailer" % "8.0.1",
   "com.typesafe.play" %% "play-mailer-guice" % "8.0.1",
-  "org.xhtmlrenderer" % "flying-saucer-pdf-itext5" % "9.1.22",
-  "com.github.spullara.mustache.java" % "compiler" % "0.9.10",
-  "org.apache.poi" % "poi-ooxml" % "5.2.2",
+  "org.xhtmlrenderer" % "flying-saucer-pdf-itext5" % "9.5.2",
+  "com.github.spullara.mustache.java" % "compiler" % "0.9.14",
+  "org.apache.poi" % "poi-ooxml" % "5.5.1",
   "org.mindrot" % "jbcrypt" % "0.4",
-  "com.rollbar" % "rollbar-java" % "1.10.0"
+  "com.rollbar" % "rollbar-java" % "2.4.0"
 )
 
 // Run webpack

@@ -1,22 +1,22 @@
-import React, { useCallback, useMemo } from 'react';
+import CheckBoxIcon from "@mui/icons-material/CheckBox";
+import CheckBoxOutlineBlankIcon from "@mui/icons-material/CheckBoxOutlineBlank";
 import {
+  Autocomplete,
+  Box,
+  Chip,
+  FormControl,
   InputLabel,
   MenuItem,
-  FormControl,
   Select,
-  Autocomplete,
-  Chip,
   useTheme,
-  Box,
-} from '@mui/material';
-import { CgClose } from 'react-icons/cg';
-import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
-import CheckBoxIcon from '@mui/icons-material/CheckBox';
-import Divider from './Divider';
+} from "@mui/material";
+import React, { useCallback, useMemo } from "react";
+import { CgClose } from "react-icons/cg";
+
+import Checkbox from "./Checkbox";
+import IconButton from "./IconButton";
 // Prefer local wrappers for consistency
-import TextField from './TextField';
-import IconButton from './IconButton';
-import Checkbox from './Checkbox';
+import TextField from "./TextField";
 
 // Unified Select + Autocomplete component
 // Supports both single/multiple, primitive value arrays (value) and option metadata
@@ -30,15 +30,15 @@ const SelectInput = (props) => {
     fullWidth = true,
     options = [],
     disabled,
-    marginTop = '10px',
-    marginBottom = '10px',
+    marginTop = "10px",
+    marginBottom = "10px",
     showOptionCount = false,
     showClearButton = false,
-    clearButtonLabel = 'Clear Selection',
+    clearButtonLabel = "Clear Selection",
     autocomplete = false,
     multiple = false,
-    placeholder = '',
-    size = 'small',
+    placeholder = "",
+    size = "small",
     startAdornment,
     endAdornment,
     ...restOfProps
@@ -53,7 +53,7 @@ const SelectInput = (props) => {
       if (Array.isArray(rawValue)) return rawValue;
       return [];
     }
-    return rawValue === undefined || rawValue === null ? '' : rawValue;
+    return rawValue === undefined || rawValue === null ? "" : rawValue;
   }, [rawValue, multiple]);
 
   // Map of primitive value -> option object
@@ -83,8 +83,8 @@ const SelectInput = (props) => {
 
   const handleSelectChange = (event) => {
     const newVal = event.target.value;
-    if (showClearButton && newVal === 'clearSelectionOverride') {
-      const cleared = multiple ? [] : '';
+    if (showClearButton && newVal === "clearSelectionOverride") {
+      const cleared = multiple ? [] : "";
       propagateValue(event, cleared);
       return;
     }
@@ -99,7 +99,7 @@ const SelectInput = (props) => {
           : [];
         propagateValue(event, mapped);
       } else {
-        const mapped = newValue ? newValue.value : '';
+        const mapped = newValue ? newValue.value : "";
         propagateValue(event, mapped);
       }
     },
@@ -108,11 +108,11 @@ const SelectInput = (props) => {
 
   const hasValue = multiple
     ? Array.isArray(value) && value.length > 0
-    : value !== undefined && value !== null && value !== '';
+    : value !== undefined && value !== null && value !== "";
 
   const handleClear = useCallback(
     (eventLike) => {
-      const cleared = multiple ? [] : '';
+      const cleared = multiple ? [] : "";
       propagateValue(eventLike, cleared);
     },
     [multiple, propagateValue],
@@ -131,9 +131,9 @@ const SelectInput = (props) => {
     const clearIndicatorSx = showClearButton
       ? {
           color: theme.palette.primary.main,
-          visibility: isClearVisible ? 'visible' : 'hidden',
+          visibility: isClearVisible ? "visible" : "hidden",
           opacity: isClearVisible ? 1 : 0,
-          transition: 'opacity 0.2s',
+          transition: "opacity 0.2s",
         }
       : {};
 
@@ -148,16 +148,18 @@ const SelectInput = (props) => {
       },
     };
 
-    const clearIcon = showClearButton
-      ? <CgClose color={theme.palette.primary.main} />
-      : incomingClearIcon;
+    const clearIcon = showClearButton ? (
+      <CgClose color={theme.palette.primary.main} />
+    ) : (
+      incomingClearIcon
+    );
 
     const finalDisableClearable =
-      typeof incomingDisableClearable === 'boolean'
+      typeof incomingDisableClearable === "boolean"
         ? incomingDisableClearable
         : showClearButton
-        ? false
-        : undefined;
+          ? false
+          : undefined;
 
     return (
       <FormControl fullWidth={fullWidth} sx={{ marginTop, marginBottom }}>
@@ -165,7 +167,7 @@ const SelectInput = (props) => {
           {...autocompleteRestProps}
           multiple={multiple}
           disableCloseOnSelect={multiple}
-            // Provide full option objects
+          // Provide full option objects
           options={options}
           value={autoValue}
           onChange={handleAutoChange}
@@ -175,14 +177,17 @@ const SelectInput = (props) => {
           clearIcon={clearIcon}
           disableClearable={finalDisableClearable}
           getOptionLabel={(option) => {
-            if (!option) return '';
-            const base = option.label || '';
-            return showOptionCount && typeof option.count === 'number' ? `${base} (${option.count})` : base;
+            if (!option) return "";
+            const base = option.label || "";
+            return showOptionCount && typeof option.count === "number"
+              ? `${base} (${option.count})`
+              : base;
           }}
           isOptionEqualToValue={(opt, val) => opt.value === val.value}
           renderOption={(renderProps, option, { selected }) => {
             const { key, ...optionProps } = renderProps;
-            const disabledStyle = showOptionCount && option.count === 0 ? { color: theme.palette.text.disabled } : {};
+            const disabledStyle =
+              showOptionCount && option.count === 0 ? { color: theme.palette.text.disabled } : {};
             return (
               <li key={key} {...optionProps} style={disabledStyle}>
                 {multiple && (
@@ -195,14 +200,14 @@ const SelectInput = (props) => {
                   />
                 )}
                 {option.leftIcon && (
-                  <span style={{ display: 'inline-flex', marginRight: 4 }}>{option.leftIcon}</span>
+                  <span style={{ display: "inline-flex", marginRight: 4 }}>{option.leftIcon}</span>
                 )}
                 <span style={{ flexGrow: 1 }}>
                   {option.label}
-                  {showOptionCount && typeof option.count === 'number' && ` (${option.count})`}
+                  {showOptionCount && typeof option.count === "number" && ` (${option.count})`}
                 </span>
                 {option.rightIcon && (
-                  <span style={{ display: 'inline-flex', marginLeft: 4 }}>{option.rightIcon}</span>
+                  <span style={{ display: "inline-flex", marginLeft: 4 }}>{option.rightIcon}</span>
                 )}
               </li>
             );
@@ -210,14 +215,7 @@ const SelectInput = (props) => {
           renderTags={(tagValue, getTagProps) =>
             tagValue.map((option, index) => {
               const tagProps = getTagProps({ index });
-              return (
-                <Chip
-                  {...tagProps}
-                  key={option.value}
-                  label={option.label}
-                  size="small"
-                />
-              );
+              return <Chip {...tagProps} key={option.value} label={option.label} size="small" />;
             })
           }
           renderInput={(params) => (
@@ -227,12 +225,15 @@ const SelectInput = (props) => {
               placeholder={placeholder}
               InputProps={{
                 ...params.InputProps,
-                startAdornment: startAdornment && hasValue ? (
-                  <>
-                    {startAdornment}
-                    {params.InputProps.startAdornment}
-                  </>
-                ) : params.InputProps.startAdornment,
+                startAdornment:
+                  startAdornment && hasValue ? (
+                    <>
+                      {startAdornment}
+                      {params.InputProps.startAdornment}
+                    </>
+                  ) : (
+                    params.InputProps.startAdornment
+                  ),
                 endAdornment: (
                   <>
                     {endAdornment}
@@ -277,10 +278,10 @@ const SelectInput = (props) => {
         renderValue={
           multiple
             ? (selected) => {
-                if (!Array.isArray(selected) || selected.length === 0) return '';
+                if (!Array.isArray(selected) || selected.length === 0) return "";
                 const selectedOptions = options.filter((o) => selected.includes(o.value));
                 return (
-                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                     {selectedOptions.map((o) => (
                       <Chip
                         key={o.value}
@@ -308,24 +309,26 @@ const SelectInput = (props) => {
             <MenuItem
               key={option.value}
               value={option.value}
-              sx={{ color: disabledOption ? theme.palette.text.disabled : 'auto' }}
+              sx={{ color: disabledOption ? theme.palette.text.disabled : "auto" }}
               disabled={disabledOption}
             >
               {multiple && (
                 <Checkbox
                   checked={Array.isArray(value) && value.includes(option.value)}
-                  onChange={() => { /* handled by Select collective change */ }}
+                  onChange={() => {
+                    /* handled by Select collective change */
+                  }}
                   size="small"
                   style={{ marginRight: 8 }}
                 />
               )}
               {option.leftIcon && (
-                <span style={{ display: 'inline-flex', marginRight: 4 }}>{option.leftIcon}</span>
+                <span style={{ display: "inline-flex", marginRight: 4 }}>{option.leftIcon}</span>
               )}
               {option.label}
-              {showOptionCount && typeof option.count === 'number' && ` (${option.count})`}
+              {showOptionCount && typeof option.count === "number" && ` (${option.count})`}
               {option.rightIcon && (
-                <span style={{ display: 'inline-flex', marginLeft: 4 }}>{option.rightIcon}</span>
+                <span style={{ display: "inline-flex", marginLeft: 4 }}>{option.rightIcon}</span>
               )}
             </MenuItem>
           );
