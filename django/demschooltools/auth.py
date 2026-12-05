@@ -4,7 +4,8 @@ import jwt
 from django.conf import settings
 from django.contrib import auth
 from django.contrib.auth.backends import BaseBackend
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponseRedirect
+from django.shortcuts import redirect
 from django.utils.deprecation import MiddlewareMixin
 
 from dst.models import AllowedIp, Organization, User, UserRole
@@ -93,6 +94,16 @@ def get_user_for_play_session(request) -> User | None:
             linked_accounts__provider_key=pa_provider_id,
         )
     return result
+
+
+def play_logout(request: HttpRequest) -> HttpResponseRedirect:
+    """
+    Log out of Django and then of Play. Logging out of Django alone does
+    nothing: PlaySessionMiddleware logs the user back in from the PLAY_SESSION
+    cookie, which only Play's /logout clears.
+    """
+    auth.logout(request)
+    return redirect("/logout")
 
 
 class PlaySessionMiddleware(MiddlewareMixin):

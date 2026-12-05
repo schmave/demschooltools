@@ -1,7 +1,10 @@
 from auditlog.mixins import AuditlogHistoryAdminMixin
 from django.contrib import admin
+from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
+from django.contrib.auth.forms import ReadOnlyPasswordHashWidget, UserChangeForm
 from django.contrib.sessions.models import Session
 
+from demschooltools.hashers import is_play_password_hash, play_password_summary
 from dst.models import (
     Account,
     AllowedIp,
@@ -51,15 +54,75 @@ class DstAuditlogModelAdmin(AuditlogHistoryAdminMixin, admin.ModelAdmin):
     change_form_template = "admin/change_form_with_auditlog.html"
 
 
-def has_password(user: User) -> bool:
-    return bool(user.password)
+class PlayPasswordHashWidget(ReadOnlyPasswordHashWidget):
+    """Summarizes Play's bare "$2a$..." hashes, which Django can't identify."""
+
+    def get_context(self, name, value, attrs):
+        context = super().get_context(name, value, attrs)
+        if is_play_password_hash(value):
+            context["summary"] = [
+                {"label": label, "value": v}
+                for label, v in play_password_summary(value).items()
+            ]
+        return context
+
+
+class DstUserChangeForm(UserChangeForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if "password" in self.fields:
+            self.fields["password"].widget = PlayPasswordHashWidget()
 
 
 @admin.register(User)
-class UserAdmin(DstAuditlogModelAdmin):
-    list_display = ["id", "organization_id", "name", "email", has_password]
+class UserAdmin(AuditlogHistoryAdminMixin, DjangoUserAdmin):
+    """
+    Built on Django's UserAdmin so that the password is shown read-only with a
+    "Set password" / "Reset password" button leading to Django's password form.
+    User.set_password() writes hashes in the format the Play login checks.
+    """
+
+    auditlog_history_per_page = 100
+    change_form_template = "admin/change_form_with_auditlog.html"
+    form = DstUserChangeForm
+
+    fieldsets = (
+        (None, {"fields": ("username", "password")}),
+        (
+            "Personal info",
+            {"fields": ("name", "email", "email_validated", "organization")},
+        ),
+        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser")}),
+        ("Important dates", {"fields": ("last_login", "date_joined")}),
+    )
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "username",
+                    "name",
+                    "email",
+                    "organization",
+                    "usable_password",
+                    "password1",
+                    "password2",
+                ),
+            },
+        ),
+    )
+
+    list_display = ["id", "organization_id", "name", "email", "has_password"]
     list_filter = ["organization_id", "is_superuser", "is_staff"]
     search_fields = ["name", "email"]
+    ordering = ()
+    # Django's UserAdmin uses these for groups/permissions, which this User lacks.
+    filter_horizontal = ()
+
+    @admin.display(boolean=True, description="Has password")
+    def has_password(self, user: User) -> bool:
+        return user.has_usable_password()
 
 
 @admin.register(Person)

@@ -40,30 +40,20 @@ See [the wiki](https://github.com/schmave/demschooltools/wiki/) for more informa
 
 ## Running the site
 
-You'll need to run two separate programs for each of the parts of the site.
-
-### (1 of 2) Play Framework code
-
-Run `./sbt.sh`, then execute the `eclipse` and `run` command in the sbt console:
-
-    [DemSchoolTools] $ eclipse
-    [info] About to create Eclipse project files for your project(s).
-    [info] Successfully created Eclipse project files for project(s):
-    [info] DemSchoolTools
-    [info] authLibrary
-    [info] modelsLibrary
-    [DemSchoolTools] $ run
-
-### (2 of 2) Django code
-
 Run:
 
     cd django
     uv run honcho start
 
+This starts the Play server (`./sbt.sh run`), the Django server, and the Vite watcher for the React code. Make sure `JAVA_HOME` is set first; see above.
+
+If you want the sbt console instead (for example to run `eclipse` to generate Eclipse project files), run only the Django and React processes with `uv run honcho start django react`, and run `./sbt.sh` from the repo root in another terminal.
+
+On Windows, the `play` process won't start under honcho, because it needs bash. Run `uv run honcho start django react` instead, and start Play separately by running `sbt run` from the repo root.
+
 ### Opening the site
 
-Once you have all two servers running, you can:
+Once the servers are running, you can:
 
 1.  Navigate to [http://localhost:9000](http://localhost:9000) in your browser
     and wait while DemSchoolTools is compiled.
