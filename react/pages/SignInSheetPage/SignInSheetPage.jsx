@@ -48,12 +48,6 @@ const SignInSheetPage = () => {
   const initialTags = useMemo(() => safeParse(window.initialData?.tags, []), []);
 
   // Build options and maps
-  const peopleOptions = useMemo(
-    () => initialPeople.map((person) => normalizeOption(person)).filter(Boolean),
-    [initialPeople],
-  );
-  const peopleOptionMap = useMemo(() => buildOptionMap(peopleOptions), [peopleOptions]);
-
   const allPeopleOptions = useMemo(
     () => allPeople.map((person) => normalizeOption(person)).filter(Boolean),
     [allPeople],
@@ -64,7 +58,6 @@ const SignInSheetPage = () => {
     () => initialTags.map((tag) => normalizeOption(tag)).filter(Boolean),
     [initialTags],
   );
-  const tagOptionMap = useMemo(() => buildOptionMap(tagOptions), [tagOptions]);
 
   // Initialize default tag selections on mount
   useEffect(() => {
@@ -164,7 +157,6 @@ const SignInSheetPage = () => {
 
   const handleError = useCallback(
     (message, error) => {
-      // eslint-disable-next-line no-console
       console.error(message, error);
       setSnackbar({ message, severity: "error" });
     },

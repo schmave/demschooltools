@@ -490,8 +490,6 @@ const buildPageDescriptors = (students, guestStaff) => {
   const descriptors = [];
   const studentChunks = paginateRows(students);
 
-  // Calculate the starting index for guest/staff based on student count
-  const studentCount = students.filter((row) => row && row.type !== "section").length;
   // Account for blank rows added to fill the last student page
   const totalStudentRows = studentChunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const startingGuestStaffIndex = totalStudentRows + 1;

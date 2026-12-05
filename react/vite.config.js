@@ -9,7 +9,7 @@ const __dirname = dirname(__filename);
 
 const DEV_PORT = 8082;
 
-export default ({ command, mode }) =>
+export default () =>
   defineConfig({
     plugins: [react(), visualizer()],
     publicDir: false, // Django handles static files

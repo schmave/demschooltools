@@ -2,7 +2,7 @@ import React from "react";
 
 import Box from "./Box";
 
-const PageWrapper = React.forwardRef(({ sx, surface, variant, ...props }, ref) => {
+const PageWrapper = React.forwardRef(({ sx, surface: _surface, variant, ...props }, ref) => {
   return (
     <Box
       ref={ref}

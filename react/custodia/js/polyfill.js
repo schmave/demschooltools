@@ -40,7 +40,7 @@
   };
 
   var add = function (map, key, val) {
-    if (!map.hasOwnProperty(key)) {
+    if (!Object.prototype.hasOwnProperty.call(map, key)) {
       map[key] = [];
     }
     map[key].push(val);

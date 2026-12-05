@@ -14,7 +14,6 @@ import React, { useCallback, useMemo } from "react";
 import { CgClose } from "react-icons/cg";
 
 import Checkbox from "./Checkbox";
-import Divider from "./Divider";
 import IconButton from "./IconButton";
 // Prefer local wrappers for consistency
 import TextField from "./TextField";

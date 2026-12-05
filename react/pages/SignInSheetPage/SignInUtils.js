@@ -23,7 +23,6 @@ export const parseRosterFromInitialData = () => {
       }))
       .filter((entry) => entry.name);
   } catch (error) {
-    // eslint-disable-next-line no-console
     console.error("Failed to parse roster data", error);
     return [];
   }

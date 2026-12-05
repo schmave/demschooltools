@@ -143,12 +143,12 @@ export const formatAwaitingMessage = (template, person, ruleTitle) => {
   };
 
   Object.entries(replacements).forEach(([key, value]) => {
-    message = message.replace(new RegExp(`\\\{${key}\\\}`, "g"), value);
+    message = message.replace(new RegExp(`\\{${key}\\}`, "g"), value);
   });
 
   const ordered = [destination, replacements.person, replacements.rule];
   ordered.forEach((value, index) => {
-    message = message.replace(new RegExp(`\\\{${index}\\\}`, "g"), value);
+    message = message.replace(new RegExp(`\\{${index}\\}`, "g"), value);
   });
 
   return message;
