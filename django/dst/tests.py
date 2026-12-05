@@ -3,7 +3,7 @@ from django.urls import reverse
 
 from demschooltools.hashers import check_play_password, play_password_summary
 from dst.admin import PlayPasswordHashWidget
-from dst.models import User
+from dst.models import Chapter, Entry, ManualChange, Organization, Section, User
 from dst.test_utils import (
     create_admin_user,
     create_test_org,
@@ -150,3 +150,101 @@ class AdminSetPasswordTests(TestCase):
 
         self.target.refresh_from_db()
         self.assertEqual(self.target.password, "")
+
+
+class CreateTestOrgTests(TestCase):
+    def test_rejects_name_without_org_config(self):
+        with self.assertRaises(ValueError):
+            create_test_org(name="Not A Configured School")
+
+
+def create_entry(org: Organization, title: str = "No running", **fields) -> Entry:
+    chapter = Chapter.objects.create(organization=org, num="1", title="Safety")
+    section = Section.objects.create(chapter=chapter, num="A", title="Indoors")
+    return Entry.objects.create(
+        section=section, num="3", title=title, content="Walk inside.", **fields
+    )
+
+
+class EntryHistoryTests(TestCase):
+    def setUp(self):
+        self.org = create_test_org()
+        self.user = create_test_user(self.org, "staff@example.com")
+        log_in_as(self.client, self.user)
+
+    def test_shows_changes_in_order_under_current_name(self):
+        entry = create_entry(self.org, title="No running")
+        ManualChange.objects.create(
+            entry=entry,
+            was_created=True,
+            new_num="1A.3",
+            new_title="No sprinting",
+            new_content="FIRST VERSION",
+            user=self.user,
+        )
+        ManualChange.objects.create(
+            entry=entry,
+            old_num="1A.3",
+            old_title="No sprinting",
+            old_content="FIRST VERSION",
+            new_num="1A.3",
+            new_title="No running",
+            new_content="SECOND VERSION",
+        )
+
+        response = self.client.get(f"/viewEntryHistory/{entry.id}")
+
+        self.assertEqual(response.status_code, 200)
+        content = response.content.decode()
+        self.assertIn("Changes to <i>1A.3 No running</i>", content)
+        self.assertLess(content.index("No sprinting"), content.index("SECOND VERSION"))
+        # The date filter form belongs only to the whole-manual changes page.
+        self.assertNotIn('name="begin_date"', content)
+
+    def test_entry_without_changes_says_so(self):
+        entry = create_entry(self.org)
+
+        response = self.client.get(f"/viewEntryHistory/{entry.id}")
+
+        self.assertContains(response, "1A.3 No running")
+        self.assertContains(response, "No changes to this entry have been recorded.")
+
+    def test_deleted_entry_history_can_be_viewed(self):
+        entry = create_entry(self.org, deleted=True)
+
+        response = self.client.get(f"/viewEntryHistory/{entry.id}")
+
+        self.assertContains(response, "1A.3 No running")
+
+    def test_entry_of_another_organization_is_not_found(self):
+        other_org = Organization.objects.create(name="Other School")
+        entry = create_entry(other_org, title="Secret rule")
+        ManualChange.objects.create(
+            entry=entry, was_created=True, new_num="1A.3", new_title="Secret rule"
+        )
+
+        response = self.client.get(f"/viewEntryHistory/{entry.id}")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertNotIn("Secret rule", response.content.decode())
+
+    def test_missing_entry_is_not_found(self):
+        response = self.client.get("/viewEntryHistory/999999")
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_logged_out_user_is_sent_to_login(self):
+        entry = create_entry(self.org)
+        self.client.cookies.clear()
+
+        response = self.client.get(f"/viewEntryHistory/{entry.id}")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/login"))
+
+    def test_chapter_page_links_to_entry_history(self):
+        entry = create_entry(self.org)
+
+        response = self.client.get(f"/viewChapter/{entry.section.chapter_id}")
+
+        self.assertContains(response, f'href="/viewEntryHistory/{entry.id}"')
