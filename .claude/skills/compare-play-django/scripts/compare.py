@@ -13,8 +13,8 @@ PY_URL (default http://localhost:8100). Names are printed as short hashes.
 """
 
 import hashlib
-import os
 import io
+import os
 import re
 import sys
 import urllib.request
@@ -27,9 +27,7 @@ COOKIE = open(os.environ["COOKIE_FILE"]).read().strip()
 
 
 def fetch(base, host, path):
-    req = urllib.request.Request(
-        base + path, headers={"Host": host, "Cookie": COOKIE}
-    )
+    req = urllib.request.Request(base + path, headers={"Host": host, "Cookie": COOKIE})
     with urllib.request.urlopen(req, timeout=900) as r:
         return r.read()
 
@@ -105,7 +103,9 @@ def diff_rows(label, jrows, prows, name_cols=2):
         else:
             only_j = [k for k in jd if k not in pd]
             only_p = [k for k in pd if k not in jd]
-            print(f"  {label}: rows only in Java={len(only_j)} only in Python={len(only_p)}")
+            print(
+                f"  {label}: rows only in Java={len(only_j)} only in Python={len(only_p)}"
+            )
             for k in only_j[:5]:
                 print("    J-only", anon(" ".join(k)), jd[k][0][name_cols:])
             for k in only_p[:5]:
@@ -132,7 +132,11 @@ def normalize_nan(jrows, prows):
         p = pmap.get(tuple(r[:2]))
         if p:
             for i, v in enumerate(r):
-                if v in ("NaN", "NaN%", "Infinity") and i < len(p) and p[i] in ("0.0", "0.0%"):
+                if (
+                    v in ("NaN", "NaN%", "Infinity")
+                    and i < len(p)
+                    and p[i] in ("0.0", "0.0%")
+                ):
                     r[i] = p[i]
 
 
@@ -163,13 +167,15 @@ def compare_html(host, path, name_cols=2, columns_by_header=False):
 def compare_zip(host, path, java_path=None):
     jz = zipfile.ZipFile(io.BytesIO(fetch(JAVA, host, java_path or path)))
     pz = zipfile.ZipFile(io.BytesIO(fetch(PY, host, path)))
-    print(f"{host.split('.')[0]} {path}: files java={jz.namelist()} python={pz.namelist()}")
+    print(
+        f"{host.split('.')[0]} {path}: files java={jz.namelist()} python={pz.namelist()}"
+    )
     total = 0
     for name in jz.namelist():
         j = jz.read(name).decode("utf-8")
         p = pz.read(name).decode("utf-8")
-        jl = [l.rstrip("\r") for l in j.split("\n")]
-        pl = [l.rstrip("\r") for l in p.split("\n")]
+        jl = [line.rstrip("\r") for line in j.split("\n")]
+        pl = [line.rstrip("\r") for line in p.split("\n")]
         if j == p:
             print(f"  {name}: byte-identical")
             continue
@@ -177,13 +183,18 @@ def compare_zip(host, path, java_path=None):
             print(f"  {name}: same lines, different order ({len(jl)} lines)")
             continue
         sj, sp = set(jl), set(pl)
-        oj, op = [l for l in jl if l not in sp], [l for l in pl if l not in sj]
+        oj, op = (
+            [line for line in jl if line not in sp],
+            [line for line in pl if line not in sj],
+        )
         total += 1
-        print(f"  {name}: java lines={len(jl)} python={len(pl)} only-java={len(oj)} only-python={len(op)}")
-        for l in oj[:3]:
-            print("    J:", re.sub(r"^[^,]*", lambda m: anon(m.group()), l)[:200])
-        for l in op[:3]:
-            print("    P:", re.sub(r"^[^,]*", lambda m: anon(m.group()), l)[:200])
+        print(
+            f"  {name}: java lines={len(jl)} python={len(pl)} only-java={len(oj)} only-python={len(op)}"
+        )
+        for line in oj[:3]:
+            print("    J:", re.sub(r"^[^,]*", lambda m: anon(m.group()), line)[:200])
+        for line in op[:3]:
+            print("    P:", re.sub(r"^[^,]*", lambda m: anon(m.group()), line)[:200])
     return total
 
 
