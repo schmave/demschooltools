@@ -83,6 +83,14 @@ jobs:
                       "$DEPLOY_HOST:/home/$DEPLOY_USER/"
 
             - name: Restart Play and Django
-              # -n: no stdin, so ssh returns once the scripts have started the
-              # servers in the background.
-              run: ssh -n "$DEPLOY_HOST" 'cd ~ && ./run_play.sh && ./run_django.sh'
+              # The servers keep running in the background and inherit the
+              # scripts' stdout/stderr. If those were the ssh channel, ssh would
+              # wait for the servers to exit (run_play.sh doesn't redirect
+              # Play's stderr). So send all output to a file, then print it.
+              run: |
+                  ssh -n "$DEPLOY_HOST" '
+                      cd ~
+                      { ./run_play.sh && ./run_django.sh; } > deploy.log 2>&1
+                      status=$?
+                      cat deploy.log
+                      exit $status'
