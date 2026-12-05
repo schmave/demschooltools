@@ -699,7 +699,8 @@ def attendance_download(request: DstHttpRequest):
     if not request.user.hasRole(UserRole.ATTENDANCE):
         return HttpResponse("Access denied", status=403)
 
-    start_date_str = request.GET.get("start_date", "")
+    # The same parameter name as Java's Attendance.download(), so old links work.
+    start_date_str = request.GET.get("start_of_year", "")
     start_date = (
         parse_date_or_now(start_date_str)
         if start_date_str

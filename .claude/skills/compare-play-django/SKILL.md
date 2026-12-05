@@ -57,7 +57,7 @@ The school comes from the `Host` header. Use `<school>.demschooltools.com` hosts
 
 Rank schools by `AttendanceDay` count (or whatever table the page reads), then choose a set that covers every setting the page's code branches on. For attendance that meant partial days, per-person rules, off-campus time, percentages shown, and `euro_dates`. Check each school's `Organization` fields and `dst/org_config.py`.
 
-Pick dates inside each school's data. The current school year is often empty in the local copy, so pass explicit dates. Look up the Play route in `conf/routes` on main, because its query parameter names can differ from Django's. For example, Play's download reads `start_of_year`, not `start_date`.
+Pick dates inside each school's data. The current school year is often empty in the local copy, so pass explicit dates. Take the query parameter names from the Play route in `conf/routes` on main. Django must use the same names, so that old links keep working; a name that differs is a bug to fix.
 
 ## 5. Compare
 

@@ -395,6 +395,7 @@ class AttendanceViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Lovelace")
         self.assertContains(response, "For one year starting 2025-08-01")
+        self.assertContains(response, "/attendance/download?start_of_year=2025-08-01")
         # 5 days of 6 hours plus 1.5 extra hours
         self.assertContains(response, "31.5")
 
@@ -410,7 +411,7 @@ class AttendanceViewTests(TestCase):
         org_config.euro_dates = True
         self.addCleanup(setattr, org_config, "euro_dates", False)
 
-        response = self.client.get("/attendance/download?start_date=2025-08-01")
+        response = self.client.get("/attendance/download?start_of_year=2025-08-01")
         self.assertEqual(response.status_code, 200)
 
         with zipfile.ZipFile(io.BytesIO(response.content)) as zip_file:

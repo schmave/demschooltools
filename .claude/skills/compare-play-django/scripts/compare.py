@@ -1,12 +1,11 @@
 """
 Fetch the same page from main's Play app and from Django, and diff them.
 
-    uv run python compare.py html|index|zip HOST PATH [JAVA_PATH]
+    uv run python compare.py html|index|zip HOST PATH
 
 html:  diff every table cell by position.
 index: like html, but match columns by header (for columns in HashMap order).
-zip:   diff each CSV in a zip download. JAVA_PATH is for when Play's
-       query parameters differ from Django's.
+zip:   diff each CSV in a zip download.
 
 Env: COOKIE_FILE (required), JAVA_URL (default http://localhost:9100),
 PY_URL (default http://localhost:8100). Names are printed as short hashes.
@@ -164,8 +163,8 @@ def compare_html(host, path, name_cols=2, columns_by_header=False):
     return n
 
 
-def compare_zip(host, path, java_path=None):
-    jz = zipfile.ZipFile(io.BytesIO(fetch(JAVA, host, java_path or path)))
+def compare_zip(host, path):
+    jz = zipfile.ZipFile(io.BytesIO(fetch(JAVA, host, path)))
     pz = zipfile.ZipFile(io.BytesIO(fetch(PY, host, path)))
     print(
         f"{host.split('.')[0]} {path}: files java={jz.namelist()} python={pz.namelist()}"
@@ -201,6 +200,6 @@ def compare_zip(host, path, java_path=None):
 if __name__ == "__main__":
     kind, host, path = sys.argv[1:4]
     if kind == "zip":
-        compare_zip(host, path, sys.argv[4] if len(sys.argv) > 4 else None)
+        compare_zip(host, path)
     else:
         compare_html(host, path, columns_by_header=(kind == "index"))
