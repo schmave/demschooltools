@@ -93,7 +93,7 @@ uv run python ../.claude/skills/compare-play-django/scripts/capture_java_attenda
 uv run manage.py test --keepdb dst.tests.JavaAttendanceParityTests
 ```
 
-- **Play caches each school for 60 seconds** (`Utils.getOrg`). After changing a school's settings, Play keeps serving the old ones for up to a minute. The capture script waits that long whenever it switches variants.
+- **Play caches each school by host name for 60 seconds** (`Utils.getOrg`), so after a settings change it keeps serving the old ones. To make Play reload a school, ask for it under a host Play hasn't seen: the capture script adds a temporary `OrganizationHost` with a random `.demschooltools.com` name for each variant, and deletes it afterwards. The same trick works by hand in step 5.
 - **A new difference** goes in `EXPECTED_DIFFERENCES` only once the user has accepted it, with its `# Differs from Java:` comment and findings entry.
 - **Another area** (not attendance) gets its own test-data module, `PAGES` list and saved output, built the same way.
 

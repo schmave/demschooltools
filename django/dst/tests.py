@@ -18,6 +18,7 @@ from dst.html_tables import (
     drop_csv_rows_for,
     match_java_blank_first_cell,
     match_java_divide_by_zero,
+    match_java_widened_floats,
     parse_tables,
 )
 from dst.models import (
@@ -535,20 +536,6 @@ class JavaAttendanceParityTests(TestCase):
                 + ",_NS_,6.00,5.50,6.00,6.00,5.50,6.00,5.50,6.00,6.00",
             ),
         ],
-        # extra_hours is single precision; Java printed it widened to a double.
-        "partial-days /attendance/viewWeek?date=2024-09-13": [
-            (
-                ["Gray", "Kim", "[cs=10]", "1234.550048828125", "--", "--", "--"],
-                ["Gray", "Kim", "[cs=10]", "1234.55", "--", "--", "--"],
-            ),
-        ],
-        "partial-days /attendance/download?start_of_year=2024-08-01"
-        " attendance/all_data.csv": [
-            (
-                "Gray Kim,2024-09-09,,,,1234.550048828125",
-                "Gray Kim,2024-09-09,,,,1234.55",
-            ),
-        ],
         "full-days /attendance?start_date=2024-08-01": [
             (
                 ["Drew", "Patel", "100.0%", "5.5", "39", "0", "215.6", "0", "0", "0",
@@ -578,6 +565,12 @@ class JavaAttendanceParityTests(TestCase):
                 else:
                     self.compare_tables(key, kind, java, response.content)
 
+    def test_java_widened_floats_match(self):
+        self.assertEqual(match_java_widened_floats("x,1234.550048828125"), "x,1234.55")
+        self.assertEqual(match_java_widened_floats("0.10000000149011612"), "0.1")
+        # A double that isn't single precision is left alone.
+        self.assertEqual(match_java_widened_floats("0.123456789012"), "0.123456789012")
+
     def test_same_names_get_their_own_rows(self):
         response = self.client.get("/attendance/download?start_of_year=2024-08-01")
         files = csv_files_in_zip(response.content)
@@ -598,7 +591,9 @@ class JavaAttendanceParityTests(TestCase):
 
     def compare_tables(self, key, kind, java, content):
         headings, rows = parse_tables(content.decode("utf-8"))
-        java_rows = [list(row) for row in java["rows"]]
+        java_rows = [
+            [match_java_widened_floats(cell) for cell in row] for row in java["rows"]
+        ]
         if kind == "index":
             java_rows, rows = columns_by_header(java_rows), columns_by_header(rows)
         match_java_divide_by_zero(java_rows, rows)
@@ -613,7 +608,9 @@ class JavaAttendanceParityTests(TestCase):
         files = csv_files_in_zip(content)
         self.assertEqual(sorted(java_files), sorted(files))
         for name, java_text in java_files.items():
-            java_lines = match_java_blank_first_cell(java_text.splitlines())
+            java_lines = match_java_blank_first_cell(
+                match_java_widened_floats(java_text).splitlines()
+            )
             lines = files[name].splitlines()
             if name != "attendance/all_data.csv":
                 # Java gave the two people named Sam Lee one row, mixing their

@@ -19,5 +19,5 @@ Each one is marked in `django/dst/attendance_views.py` or the templates with a `
 - **Division by zero:** Django shows `0.0` / `0.0%` where Java showed `NaN` or `Infinity`.
 - **Ordering:** absence-code columns follow database order, where Java used `HashMap` order. Row order follows Postgres collation.
 - **Same names in the CSV matrices:** in `daily_hours.csv` and `daily_signins.csv`, two people with the same name get a row each. Java keyed those rows by name, so it mixed their days into one row in an unstable order.
-- **Extra hours:** `attendance_week.extra_hours` is a single-precision (`real`) column. Java printed it widened to a double (1234.55 as `1234.550048828125`) in the weekly view and `all_data.csv`; Django prints `1234.55`.
+- **Extra hours:** `attendance_week.extra_hours` is a single-precision (`real`) column. Java sometimes printed it widened to a double (1234.55 as `1234.550048828125`) in the weekly view and `all_data.csv`, and sometimes not: probably whether the JDBC driver fetched it as binary, which it starts doing after a query has run 5 times on a connection. Django always prints `1234.55`. The parity tests accept either.
 - **Blank first cell:** for an empty first CSV cell (the second row of each person in daily sign-ins, or a person with a blank name), Java writes `""` and Django writes nothing.

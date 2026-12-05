@@ -6,6 +6,7 @@ dst/tests.py and by .claude/skills/compare-play-django/scripts/compare.py.
 
 import io
 import re
+import struct
 import zipfile
 from html.parser import HTMLParser
 
@@ -148,3 +149,25 @@ def drop_csv_rows_for(lines: list[str], name: str, rows_per_person: int) -> list
         else:
             result.append(line)
     return result
+
+
+def _shortest_single_precision(text: str) -> str:
+    value = float(text)
+    packed = struct.pack("f", value)
+    if struct.unpack("f", packed)[0] != value:
+        return text  # Not exactly a single-precision value
+    for digits in range(1, 10):
+        shorter = f"{value:.{digits}g}"
+        if struct.pack("f", float(shorter)) == packed:
+            return shorter if "." in shorter or "e" in shorter else shorter + ".0"
+    return text
+
+
+def match_java_widened_floats(text: str) -> str:
+    """
+    Java sometimes prints a single-precision column (attendance_week.extra_hours)
+    widened to a double, 1234.55 as 1234.550048828125, depending on whether the
+    JDBC driver fetched it as text or binary. Rewrite such numbers in their
+    shortest form, as Django prints them.
+    """
+    return re.sub(r"\d+\.\d{9,}", lambda m: _shortest_single_precision(m.group()), text)

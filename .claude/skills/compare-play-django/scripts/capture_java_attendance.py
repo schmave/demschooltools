@@ -11,8 +11,8 @@ Env: COOKIE_FILE (required), JAVA_URL (default http://localhost:9100).
 import json
 import os
 import sys
-import time
 import urllib.request
+import uuid
 
 import django
 
@@ -33,29 +33,37 @@ JAVA = os.environ.get("JAVA_URL", "http://localhost:9100")
 COOKIE = open(os.environ["COOKIE_FILE"]).read().strip()
 
 
-def fetch(path):
+def fetch(host, path):
     request = urllib.request.Request(
-        JAVA + path, headers={"Host": SCHOOL_HOST, "Cookie": COOKIE}
+        JAVA + path, headers={"Host": host, "Cookie": COOKIE}
     )
     with urllib.request.urlopen(request, timeout=900) as response:
         return response.read()
 
 
-# Play caches each school for 60 seconds (Utils.getOrg), so after changing
-# the school's settings, wait before asking Play for pages.
-PLAY_CACHE_SECONDS = 61
+def fresh_host(org):
+    """
+    Play caches each school by host name for 60 seconds (Utils.getOrg), so
+    after a settings change it would keep the old ones. A host Play hasn't
+    seen makes it load the school from the database.
+    """
+    name = f"attendance-test-{uuid.uuid4().hex[:8]}.demschooltools.com"
+    return OrganizationHost.objects.create(host=name, organization=org)
+
 
 org = OrganizationHost.objects.get(host=SCHOOL_HOST).organization
 output = {}
 current_variant = None
+host = None
 try:
     for variant, kind, path in sorted(PAGES, key=lambda page: page[0]):
         if variant != current_variant:
             set_variant(org, variant)
             current_variant = variant
-            print("waiting for Play's cache after switching to", variant)
-            time.sleep(PLAY_CACHE_SECONDS)
-        content = fetch(path)
+            if host:
+                host.delete()
+            host = fresh_host(org)
+        content = fetch(host.host, path)
         if kind == "zip":
             output[f"{variant} {path}"] = {"files": csv_files_in_zip(content)}
         else:
@@ -63,6 +71,8 @@ try:
             output[f"{variant} {path}"] = {"headings": headings, "rows": rows}
         print("captured", variant, path)
 finally:
+    if host:
+        host.delete()
     set_variant(org, "partial-days")
 
 JAVA_OUTPUT_FILE.write_text(json.dumps(output, indent=1, ensure_ascii=False) + "\n")

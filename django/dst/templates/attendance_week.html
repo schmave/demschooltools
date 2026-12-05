@@ -63,7 +63,7 @@
 
             {% with week=person_to_week|lookup:person %}
                 {% if week %}
-                    {# Differs from Java: Java printed single-precision extra hours widened to a double. #}
+                    {# Differs from Java: Java sometimes printed single-precision extra hours widened to a double. #}
                     <td>{{ week.extra_hours }}</td>
                 {% else %}
                     <td>--</td>

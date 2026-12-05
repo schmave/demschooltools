@@ -784,7 +784,8 @@ def attendance_download(request: DstHttpRequest):
             name = _csv_name(week.person)
             monday_str = format_csv_date(week.monday, org_config)
             # Differs from Java: extra_hours is a single-precision column, and
-            # Java printed it widened to a double (1234.55 as 1234.550048828125).
+            # Java sometimes printed it widened to a double (1234.55 as
+            # 1234.550048828125), depending on how the JDBC driver fetched it.
             writer.writerow([name, monday_str, "", "", "", str(week.extra_hours)])
 
         # Add CSV to ZIP with BOM for Excel compatibility
