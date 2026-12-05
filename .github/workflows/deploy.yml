@@ -45,6 +45,10 @@ jobs:
                   cache-dependency-path: |
                       package-lock.json
                       react/package-lock.json
+            # package.json requires npm >= 11.6 (engine-strict in .npmrc), but
+            # Node 22 ships with npm 10.
+            - name: Upgrade npm
+              run: npm install -g npm@11
 
             - name: Build Play
               run: |
