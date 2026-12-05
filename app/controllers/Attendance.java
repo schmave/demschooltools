@@ -1,21 +1,14 @@
 package controllers;
 
-import com.csvreader.CsvWriter;
 import io.ebean.DB;
 import io.ebean.Expr;
 import io.ebean.SqlRow;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.sql.Time;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 import javax.inject.Inject;
 import models.*;
 import play.data.DynamicForm;
@@ -26,7 +19,6 @@ import play.libs.Json;
 import play.mvc.Controller;
 import play.mvc.Http;
 import play.mvc.Result;
-import play.twirl.api.Html;
 import views.html.*;
 
 @Secured.Auth(UserRole.ROLE_ATTENDANCE)
