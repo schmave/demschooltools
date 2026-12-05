@@ -1,6 +1,7 @@
 import json
 import re
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 import mistletoe
 from django import template
@@ -120,12 +121,22 @@ def lookup(dictionary, key):
     return None
 
 
+def _format_one_decimal(value: float) -> str:
+    """
+    Like Java's String.format("%,.1f", value): thousands separators, and
+    halves rounded up from the shortest decimal form of the number, so that
+    35.55 shows as 35.6 even though the float is slightly below it.
+    """
+    rounded = Decimal(repr(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return f"{rounded:,.1f}"
+
+
 @register.filter
 def format_number(value):
     """Format a number to 1 decimal place"""
     try:
-        return f"{float(value):.1f}"
-    except (ValueError, TypeError):
+        return _format_one_decimal(float(value))
+    except (ValueError, TypeError, ArithmeticError):
         return "0.0"
 
 
@@ -133,8 +144,8 @@ def format_number(value):
 def format_as_percent(value):
     """Format a value as a percentage"""
     try:
-        return f"{float(value) * 100:.1f}%"
-    except (ValueError, TypeError):
+        return _format_one_decimal(float(value) * 100) + "%"
+    except (ValueError, TypeError, ArithmeticError):
         return "0.0%"
 
 

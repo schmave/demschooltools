@@ -485,13 +485,23 @@ def attendance_index(request: DstHttpRequest):
     )
 
 
+def _csv_writer(buffer: io.StringIO):
+    # Java's CsvWriter ends lines with "\n".
+    return csv.writer(buffer, lineterminator="\n")
+
+
+def _csv_name(person: Person) -> str:
+    # Java's CsvWriter trims spaces from each value.
+    return f"{person.first_name} {person.last_name}".strip()
+
+
 def get_daily_hours_file(
     all_dates: List[date],
     person_date_attendance: Dict[str, Dict[date, AttendanceDay]],
     org_config,
 ) -> bytes:
     csv_buffer = io.StringIO()
-    writer = csv.writer(csv_buffer)
+    writer = _csv_writer(csv_buffer)
 
     # Write header
     header = ["Name"]
@@ -525,7 +535,7 @@ def get_daily_signins_file(
 ) -> bytes:
     """Generate daily sign-ins CSV file matching Java implementation"""
     csv_buffer = io.StringIO()
-    writer = csv.writer(csv_buffer)
+    writer = _csv_writer(csv_buffer)
 
     # Write header
     header = ["Name"]
@@ -564,8 +574,9 @@ def get_daily_signins_file(
     return csv_content.encode("utf-8")
 
 
-def _time_to_seconds(t: time) -> int:
-    return t.hour * 3600 + t.minute * 60 + t.second
+def _time_to_seconds(t: time) -> float:
+    # Keep milliseconds, as Java's Time.getTime() does: sign-in times have them.
+    return t.hour * 3600 + t.minute * 60 + t.second + (t.microsecond // 1000) / 1000
 
 
 def calculate_hours(day: AttendanceDay) -> float:
@@ -720,7 +731,7 @@ def attendance_download(request: DstHttpRequest):
     with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
         # File 1: Main attendance data (all_data.csv)
         csv_buffer = io.StringIO()
-        writer = csv.writer(csv_buffer)
+        writer = _csv_writer(csv_buffer)
 
         # Write header
         writer.writerow(
@@ -736,7 +747,7 @@ def attendance_download(request: DstHttpRequest):
 
         # Write attendance days
         for day in days:
-            name = f"{day.person.first_name} {day.person.last_name}"
+            name = _csv_name(day.person)
             day_str = format_csv_date(day.day, org_config)
 
             if day.code is not None:
@@ -750,7 +761,7 @@ def attendance_download(request: DstHttpRequest):
 
         # Write attendance weeks (extra hours)
         for week in weeks:
-            name = f"{week.person.first_name} {week.person.last_name}"
+            name = _csv_name(week.person)
             monday_str = format_csv_date(week.monday, org_config)
             writer.writerow([name, monday_str, "", "", "", str(week.extra_hours)])
 
@@ -763,7 +774,7 @@ def attendance_download(request: DstHttpRequest):
         person_date_attendance = defaultdict(dict)
 
         for day in days:
-            name = f"{day.person.first_name} {day.person.last_name}"
+            name = _csv_name(day.person)
             person_date_attendance[name][day.day] = day
 
         # File 2: Daily hours matrix (daily_hours.csv)

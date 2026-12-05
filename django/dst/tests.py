@@ -22,6 +22,7 @@ from dst.models import (
     User,
 )
 from dst.org_config import get_org_config
+from dst.templatetags.dst_tags import format_as_percent, format_number
 from dst.test_utils import (
     create_admin_user,
     create_test_org,
@@ -297,6 +298,20 @@ class AttendanceHoursTests(SimpleTestCase):
         self.assertEqual(calculate_hours(self.make_day(end_time=None)), 0.0)
         self.assertEqual(calculate_hours(self.make_day(end_time=time(8, 0))), 0.0)
 
+    def test_keeps_milliseconds_like_java(self):
+        day = self.make_day(
+            start_time=time(9, 0, 0, 500000), end_time=time(9, 0, 1, 999999)
+        )
+        self.assertAlmostEqual(calculate_hours(day), 1.499 / 3600)
+
+    def test_format_number_matches_java(self):
+        # Java's String.format("%,.1f") rounds halves up and adds separators.
+        self.assertEqual(format_number(35.55), "35.6")
+        self.assertEqual(format_number(1127.94), "1,127.9")
+        self.assertEqual(format_number(0), "0.0")
+        self.assertEqual(format_as_percent(0.8125), "81.3%")
+        self.assertEqual(format_number(float("inf")), "0.0")
+
     def test_add_years_handles_leap_day(self):
         self.assertEqual(add_years(date(2024, 2, 29), 1), date(2025, 3, 1))
         self.assertEqual(add_years(date(2024, 2, 29), -1), date(2023, 3, 1))
@@ -346,8 +361,9 @@ class AttendanceViewTests(TestCase):
         tag = Tag.objects.create(
             organization=self.org, title="Students", show_in_attendance=True
         )
+        # The trailing space is trimmed in the CSV files, as Java did.
         self.person = Person.objects.create(
-            organization=self.org, first_name="Ada", last_name="Lovelace"
+            organization=self.org, first_name="Ada", last_name="Lovelace "
         )
         self.person.tags.add(tag)
 
@@ -378,6 +394,7 @@ class AttendanceViewTests(TestCase):
         response = self.client.get("/attendance?start_date=2025-08-01")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Lovelace")
+        self.assertContains(response, "For one year starting 2025-08-01")
         # 5 days of 6 hours plus 1.5 extra hours
         self.assertContains(response, "31.5")
 
@@ -406,6 +423,7 @@ class AttendanceViewTests(TestCase):
         self.assertIn("Ada Lovelace,01-09-2025,,,,1.5", all_data)
         self.assertTrue(daily_hours.startswith("Name,01-09-2025,02-09-2025"))
         self.assertIn("Ada Lovelace,6.00,6.00", daily_hours)
+        self.assertNotIn("\r", all_data)
 
     def test_requires_attendance_role(self):
         other = create_test_user(self.org, "nobody@example.com")

@@ -36,8 +36,8 @@
 
 <h3>Attendance Summary</h3>
 {% if not is_custom_date %}
-    <h4>For one year starting {{ start_date|format_date_for_input}}
-        <a href="/attendance/download?start_date={{ start_date|format_date_for_input }}"class="download-link">
+    <h4>For one year starting {% yymmddDate start_date %}
+        <a href="/attendance/download?start_date={{ start_date|format_date_for_input }}" class="download-link">
             <span class="glyphicon glyphicon-download-alt"></span>Download as spreadsheet
         </a>
     </h4>
