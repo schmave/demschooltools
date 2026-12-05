@@ -11,7 +11,9 @@ Compared in December 2026 against main at 858500c6. Pages: `/attendance`, `/atte
 
 ## Accepted differences (Django is intended to differ)
 
-- **Negative hours:** when departure is before arrival, or off-campus time is longer than the day, Django counts 0 hours. Java counted negative hours. The user chose 0. This explains every remaining total-hours difference; Tallgrass has the most such days.
+Each one is marked in `django/dst/attendance_views.py` with a `# Differs from Java:` comment.
+
+- **Negative hours:** when departure is before arrival, off-campus return is before departure, or off-campus time is longer than the day, Django counts 0 hours. Java counted negative hours. The user chose 0. This explains every remaining total-hours difference; Tallgrass has the most such days.
 - **Partial-day rules:** a person's own `AttendanceRule` overrides rules for everyone. Java applied rules in database order, so a later school-wide rule could override a person's own rule. This affected 17 of 8,527 TOS days in 2023–25.
 - **Division by zero:** Django shows `0.0` / `0.0%` where Java showed `NaN` or `Infinity`.
 - **Ordering:** absence-code columns follow database order, where Java used `HashMap` order. Row order follows Postgres collation.

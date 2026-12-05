@@ -34,13 +34,13 @@ Done when a request to port 9100 (step 3) returns 200.
 
 ## 2. Start a comparison Django on port 8100
 
-`settings.py` allows only the `localhost` host, and only one school maps to it. Run a second Django with `scripts/compare_settings.py`, which allows any host. Run it from `django/`, in the background:
+Run your own Django so you know which code it serves. From `django/`, in the background:
 
 ```bash
-PYTHONPATH=../.claude/skills/compare-play-django/scripts DJANGO_SETTINGS_MODULE=compare_settings uv run manage.py runserver 8100 --noreload > $SCRATCH/django-8100.log 2>&1
+uv run manage.py runserver 8100 > $SCRATCH/django-8100.log 2>&1
 ```
 
-Because of `--noreload`, restart it after every code change.
+It reloads on code changes. The development settings allow every school's `.demschooltools.com` host.
 
 ## 3. Sign requests as an all-access user
 
@@ -76,7 +76,7 @@ Done when every remaining line in the results is explained: either fixed in Djan
 
 ## 6. Fix, retest, record
 
-- **Fixes:** fix each real difference in Django, add a test for it in the app's `tests.py`, restart port 8100, and rerun step 5.
+- **Fixes:** fix each real difference in Django, add a test for it in the app's `tests.py`, and rerun step 5.
 - **Choices for the user:** where Java's behaviour looks like a bug (negative hours, for example), ask the user which output they want before matching Java.
-- **Record:** add the accepted differences to the page's findings file. For attendance that's [attendance-findings.md](attendance-findings.md); start a new file for a new area.
+- **Record:** mark each accepted difference in the code with a `# Differs from Java:` comment saying what Java did, and list it in the page's findings file. For attendance that's [attendance-findings.md](attendance-findings.md); start a new file for a new area. `grep -rn "Differs from Java" django/` should find every entry in the findings file, and nothing that isn't in it.
 - **Cleanup:** stop servers 9100 and 8100, then run `git worktree remove .claude/worktrees/java-main` when the user is finished looking.

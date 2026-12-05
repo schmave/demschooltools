@@ -28,7 +28,8 @@ SECRET_KEY = "django-insecure-8*$0&(xq!3-)o0p%f@kusqqi1^02knn!3c8t)+n&z*cs_89cf*
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost"]
+# Each school has its own host, as in production (see settings_prod.py).
+ALLOWED_HOSTS = ["localhost", ".demschooltools.com"]
 
 # Profiling
 SILK_ENABLED = False

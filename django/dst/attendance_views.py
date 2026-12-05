@@ -206,6 +206,8 @@ class AttendanceStats:
             for rule in (
                 # Later rules override earlier ones in _is_partial_day, so put the
                 # rules for everyone first and the person's own rules last.
+                # Differs from Java: Java applied rules in database order, so a
+                # rule for everyone could override a person's own rule.
                 self.person_to_rules[None] + self.person_to_rules[day.person_id]
             )
             if (
@@ -231,6 +233,8 @@ class AttendanceStats:
 
         return weekday < 5 and day_fields[weekday]
 
+    # Differs from Java: these return 0 where Java divided by zero and showed
+    # NaN or Infinity.
     def average_hours_per_day(self) -> float:
         total_days_attended = self.days_present + self.partial_days_present
         if total_days_attended == 0:
@@ -445,10 +449,14 @@ def attendance_index(request: DstHttpRequest):
     codes_map = get_codes_map(False, request.org)
 
     all_people_ids = list(person_to_stats.keys())
+    # Differs from Java: rows are sorted by Postgres's collation. Java compared
+    # names character by character, so upper and lower case sorted apart.
     all_people = Person.objects.filter(
         organization=request.org, id__in=all_people_ids
     ).order_by("first_name", "last_name")
 
+    # Differs from Java: codes come in database order. Java used a HashMap,
+    # so its column order was effectively random.
     all_codes = list(codes_map.keys())
     current_people = set(get_attendance_people(request.org))
 
@@ -487,6 +495,8 @@ def attendance_index(request: DstHttpRequest):
 
 def _csv_writer(buffer: io.StringIO):
     # Java's CsvWriter ends lines with "\n".
+    # Differs from Java: CsvWriter wrote "" for an empty first value in a row;
+    # this writes nothing. Spreadsheets read both as an empty cell.
     return csv.writer(buffer, lineterminator="\n")
 
 
@@ -582,13 +592,15 @@ def _time_to_seconds(t: time) -> float:
 def calculate_hours(day: AttendanceDay) -> float:
     """
     Hours present on a day, less any off-campus time that wasn't exempted.
-    Like Java's AttendanceDay.getHours(), except that it never goes below zero.
+    Like Java's AttendanceDay.getHours(), except where marked below.
     """
     if not day.start_time or not day.end_time:
         return 0.0
 
     start_seconds = _time_to_seconds(day.start_time)
     end_seconds = _time_to_seconds(day.end_time)
+    # Differs from Java: a departure before the arrival counts as 0 hours.
+    # Java counted negative hours, which lowered a person's total.
     if end_seconds <= start_seconds:
         return 0.0
 
@@ -602,8 +614,12 @@ def calculate_hours(day: AttendanceDay) -> float:
         ) / 3600.0
         if day.off_campus_minutes_exempted:
             off_hours -= day.off_campus_minutes_exempted / 60.0
+        # Differs from Java: Java let off-campus time go negative (a return
+        # before the departure added hours) unless minutes were exempted.
         off_hours = max(0.0, off_hours)
 
+    # Differs from Java: off-campus time longer than the day gives 0 hours,
+    # where Java gave negative hours.
     return max(0.0, hours - off_hours)
 
 
