@@ -115,3 +115,17 @@ Compliance with these steps is not optional; deliverables without passing lint/t
 - **Before committing** → run `uv run manage.py test`, `uv run ruff check django`, and `npm run lint` (plus any frontend tests you add), ensure Vite builds cleanly if assets changed, and document manual verification steps (e.g., PDF generation, attendance sign-in flows).
 
 Failure to follow this AGENTS.md invalidates your contribution.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in Linear (workspace `demschooltools`, team `DEM`) via the Linear connector. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
