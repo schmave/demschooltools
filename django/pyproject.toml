@@ -5,7 +5,7 @@ requires-python = "~=3.13.0"
 
 dependencies = [
     "bcrypt~=5.1",
-    "django~=5.1",
+    "django~=6.1",
     "django-auditlog>=3.3.0",
     "django-vite>=3.1.0",
     "djangorestframework~=3.15",
