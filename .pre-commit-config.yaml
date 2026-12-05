@@ -1,0 +1,16 @@
+# Git hooks, run by prek (https://github.com/j178/prek).
+#
+# This is a prek workspace: django/ and react/ each have their own
+# .pre-commit-config.yaml, and prek runs each project's hooks from that
+# project's folder. No hook needs a shell, so they work on Windows too.
+#
+# Run these from the repo root (prek only sees the projects below the
+# folder it starts in):
+#   Install once per clone:  uv run --project django prek install
+#   Run every hook by hand:  uv run --project django prek run --all-files
+#
+# The hooks use the tool versions pinned in django/pyproject.toml and
+# react/package.json (run `npm install` in react/ first). Formatting hooks
+# rewrite files; when they do, the commit stops so you can review and stage
+# the changes.
+repos: []

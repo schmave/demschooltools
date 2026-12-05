@@ -1,23 +1,23 @@
-import { createTheme, responsiveFontSizes } from '@mui/material/styles';
+import { createTheme, responsiveFontSizes } from "@mui/material/styles";
 
 // TO-DO: Replace colors here to match the rest of the app
 export const darkTheme = createTheme({
   palette: {
-    mode: 'dark',
+    mode: "dark",
     primary: {
-      main: '#0c62fb',
+      main: "#0c62fb",
     },
     secondary: {
-      main: '#1be1f2',
+      main: "#1be1f2",
     },
     info: {
-      main: '#c7b9ff',
+      main: "#c7b9ff",
     },
     error: {
-      main: '#ff4d5f',
+      main: "#ff4d5f",
     },
     warning: {
-      main: '#deff4d',
+      main: "#deff4d",
     },
   },
   typography: {
@@ -27,21 +27,21 @@ export const darkTheme = createTheme({
 
 let lightTheme = createTheme({
   palette: {
-    mode: 'light',
+    mode: "light",
     primary: {
-      main: '#0c62fb',
+      main: "#0c62fb",
     },
     secondary: {
-      main: '#1be1f2',
+      main: "#1be1f2",
     },
     info: {
-      main: '#7e8289',
+      main: "#7e8289",
     },
     error: {
-      main: '#ff4d5f',
+      main: "#ff4d5f",
     },
     warning: {
-      main: '#ffcc00',
+      main: "#ffcc00",
     },
   },
   typography: {
@@ -50,4 +50,3 @@ let lightTheme = createTheme({
 });
 lightTheme = responsiveFontSizes(lightTheme);
 export { lightTheme };
-

@@ -1,10 +1,8 @@
-import React from 'react';
-import { Typography as MuiTypography } from '@mui/material';
+import { Typography as MuiTypography } from "@mui/material";
+import React from "react";
 
 const Typography = (props) => {
-  return (
-    <MuiTypography {...props} />
-  );
+  return <MuiTypography {...props} />;
 };
 
 export default Typography;

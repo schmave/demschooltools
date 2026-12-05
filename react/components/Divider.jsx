@@ -1,10 +1,8 @@
-import React from 'react';
-import { Divider as MuiDivider } from '@mui/material';
+import { Divider as MuiDivider } from "@mui/material";
+import React from "react";
 
 const Divider = (props) => {
-  return (
-    <MuiDivider {...props} />
-  );
+  return <MuiDivider {...props} />;
 };
 
 export default Divider;

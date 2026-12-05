@@ -38,6 +38,15 @@ See [the wiki](https://github.com/schmave/demschooltools/wiki/) for more informa
 
     If you see errors when running `manage.py migrate`, [read below](#dealing-with-inconsistentmigrationhistory) for troubleshooting info.
 
+1.  Install the git pre-commit hooks, which lint and format your changes before each commit. From the root level of the source code, run:
+
+        cd react
+        npm install
+        cd ..
+        uv run --project django prek install
+
+    The hooks are run by [prek](https://github.com/j178/prek) and configured in [.pre-commit-config.yaml](.pre-commit-config.yaml). To run them on every file by hand, run `uv run --project django prek run --all-files` from the root level.
+
 ## Running the site
 
 Run:

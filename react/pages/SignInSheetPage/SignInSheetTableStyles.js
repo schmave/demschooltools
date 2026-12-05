@@ -1,9 +1,8 @@
-export const TABLE_TEMPLATE =
-  '48px minmax(200px, 1.4fr) repeat(5, minmax(100px, 1fr))';
-export const NAME_CELL_TEMPLATE = 'minmax(0, 1fr) 60px';
+export const TABLE_TEMPLATE = "48px minmax(200px, 1.4fr) repeat(5, minmax(100px, 1fr))";
+export const NAME_CELL_TEMPLATE = "minmax(0, 1fr) 60px";
 
-export const LIGHT_BORDER_COLOR = 'rgba(0, 0, 0, 0.25)';
-export const HEAVY_BORDER_COLOR = '#000';
+export const LIGHT_BORDER_COLOR = "rgba(0, 0, 0, 0.25)";
+export const HEAVY_BORDER_COLOR = "#000";
 
 const HEAVY_BORDER = `2px solid ${HEAVY_BORDER_COLOR}`;
 const HEAVY_BORDER_THICK = `3px solid ${HEAVY_BORDER_COLOR}`;
@@ -14,16 +13,16 @@ const LIGHT_BORDER_THICK = `2px solid ${LIGHT_BORDER_COLOR}`;
 const schoolDaySlotBase = {
   px: 1,
   py: 0.75,
-  fontSize: '0.7rem',
-  display: 'flex',
-  alignItems: 'center',
+  fontSize: "0.7rem",
+  display: "flex",
+  alignItems: "center",
 };
 
 const nameStatusBase = {
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  textTransform: 'uppercase',
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  textTransform: "uppercase",
   borderColor: LIGHT_BORDER_COLOR,
 };
 
@@ -34,28 +33,28 @@ export const styles = {
     mt: 2,
     border: HEAVY_BORDER_THICK,
     borderRadius: 2,
-    overflow: 'hidden',
+    overflow: "hidden",
   },
   headerRow: {
-    display: 'grid',
+    display: "grid",
     gridTemplateColumns: TABLE_TEMPLATE,
-    backgroundColor: 'grey.100',
+    backgroundColor: "grey.100",
     borderBottom: HEAVY_BORDER_THICK,
   },
   headerCell: {
     px: 1.5,
     py: 1,
-    display: 'flex',
-    flexDirection: 'column',
-    justifyContent: 'center',
+    display: "flex",
+    flexDirection: "column",
+    justifyContent: "center",
     borderRight: HEAVY_BORDER_THIN,
   },
   headerIndexCell: {
-    alignItems: 'center',
+    alignItems: "center",
     fontWeight: 700,
   },
   headerNameCell: {
-    display: 'grid',
+    display: "grid",
     gridTemplateColumns: NAME_CELL_TEMPLATE,
     px: 0,
     py: 0,
@@ -63,44 +62,44 @@ export const styles = {
   headerNameLabel: {
     px: 1.5,
     py: 1,
-    display: 'flex',
-    alignItems: 'center',
+    display: "flex",
+    alignItems: "center",
     fontWeight: 700,
   },
   headerNameStatusColumn: {
     borderLeft: LIGHT_BORDER,
-    display: 'grid',
-    gridTemplateRows: 'repeat(2, minmax(32px, 1fr))',
+    display: "grid",
+    gridTemplateRows: "repeat(2, minmax(32px, 1fr))",
   },
   headerNameStatusTop: {
     ...nameStatusBase,
-    fontSize: '0.65rem',
+    fontSize: "0.65rem",
     borderBottom: LIGHT_BORDER,
   },
   headerNameStatusBottom: {
     ...nameStatusBase,
-    fontSize: '0.65rem',
+    fontSize: "0.65rem",
   },
   headerDayTitle: {
     fontWeight: 700,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   sectionRow: {
-    display: 'grid',
+    display: "grid",
     gridTemplateColumns: TABLE_TEMPLATE,
     borderBottom: HEAVY_BORDER_THICK,
   },
   sectionLabel: {
-    gridColumn: '2 / span 6',
+    gridColumn: "2 / span 6",
     px: 2,
     py: 1,
-    textTransform: 'uppercase',
+    textTransform: "uppercase",
   },
   personRow: {
-    display: 'grid',
+    display: "grid",
     gridTemplateColumns: TABLE_TEMPLATE,
     borderBottom: HEAVY_BORDER_THICK,
-    '&:last-of-type': {
+    "&:last-of-type": {
       borderBottom: HEAVY_BORDER_THICK,
     },
   },
@@ -108,27 +107,27 @@ export const styles = {
     px: 1.5,
     py: 1,
     borderRight: HEAVY_BORDER_THIN,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     fontWeight: 600,
   },
   nameCell: {
-    display: 'grid',
+    display: "grid",
     gridTemplateColumns: NAME_CELL_TEMPLATE,
     borderRight: HEAVY_BORDER_THIN,
-    alignItems: 'stretch',
+    alignItems: "stretch",
   },
   nameCellName: {
     px: 1.5,
     py: 1,
-    display: 'flex',
-    alignItems: 'center',
+    display: "flex",
+    alignItems: "center",
   },
   nameCellStatusColumn: {
     borderLeft: LIGHT_BORDER,
-    display: 'grid',
-    gridTemplateRows: 'repeat(2, minmax(32px, 1fr))',
+    display: "grid",
+    gridTemplateRows: "repeat(2, minmax(32px, 1fr))",
   },
   nameCellStatusTop: {
     ...nameStatusBase,
@@ -141,51 +140,51 @@ export const styles = {
     borderRight: HEAVY_BORDER_THIN,
   },
   noSchoolCell: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontStyle: 'italic',
-    textTransform: 'uppercase',
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    fontStyle: "italic",
+    textTransform: "uppercase",
     minHeight: 72,
     px: 1,
   },
   schoolDayCell: {
-    display: 'grid',
-    gridTemplateColumns: '2fr 1fr',
-    gridTemplateRows: 'repeat(2, minmax(32px, 1fr))',
+    display: "grid",
+    gridTemplateColumns: "2fr 1fr",
+    gridTemplateRows: "repeat(2, minmax(32px, 1fr))",
     minHeight: 72,
   },
   schoolDayLeftTop: {
     ...schoolDaySlotBase,
     borderRight: LIGHT_BORDER,
     borderBottom: LIGHT_BORDER,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
   },
   schoolDayRightTop: {
     ...schoolDaySlotBase,
     borderBottom: LIGHT_BORDER,
-    justifyContent: 'center',
-    backgroundColor: 'grey.300',
+    justifyContent: "center",
+    backgroundColor: "grey.300",
   },
   schoolDayLeftBottom: {
     ...schoolDaySlotBase,
     borderRight: LIGHT_BORDER,
-    justifyContent: 'flex-start',
+    justifyContent: "flex-start",
   },
   schoolDayRightBottom: {
     ...schoolDaySlotBase,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
 };
 
 export const getHeaderDayCellSx = (isLast) => ({
   ...styles.headerCell,
-  borderRight: isLast ? 'none' : HEAVY_BORDER_THIN,
+  borderRight: isLast ? "none" : HEAVY_BORDER_THIN,
 });
 
 export const getDayCellSx = (isLast) => ({
   ...styles.dayCell,
-  borderRight: isLast ? 'none' : HEAVY_BORDER_THIN,
+  borderRight: isLast ? "none" : HEAVY_BORDER_THIN,
 });
 
 export const getNoSchoolCellSx = (isLast) => ({

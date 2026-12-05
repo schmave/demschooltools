@@ -97,7 +97,7 @@ class StudentEditor extends React.Component {
             </div>
           ) : (
             <form className="form">
-              <p>To change this student's name, visit the People tab in DemSchoolTools.</p>
+              <p>To change this student&apos;s name, visit the People tab in DemSchoolTools.</p>
               <div className="form-group">
                 <label htmlFor="required_minutes">Required Minutes:</label>
                 <input

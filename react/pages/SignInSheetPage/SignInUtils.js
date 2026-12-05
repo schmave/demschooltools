@@ -1,9 +1,9 @@
-import dayjs from 'dayjs';
+import dayjs from "dayjs";
 
-export const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+export const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"];
 
 export const parseRosterFromInitialData = () => {
-  if (typeof window === 'undefined') {
+  if (typeof window === "undefined") {
     return [];
   }
   const raw = window.initialData?.people;
@@ -18,27 +18,26 @@ export const parseRosterFromInitialData = () => {
     return parsed
       .map((item, index) => ({
         id: item.id ?? `person-${index}`,
-        name: item.label ?? item.name ?? '',
-        role: item.role ?? item.type ?? 'student',
+        name: item.label ?? item.name ?? "",
+        role: item.role ?? item.type ?? "student",
       }))
       .filter((entry) => entry.name);
   } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error('Failed to parse roster data', error);
+    console.error("Failed to parse roster data", error);
     return [];
   }
 };
 
 const getNameTokens = (name) => {
   if (!name) {
-    return { first: '', last: '' };
+    return { first: "", last: "" };
   }
   const parts = name.trim().split(/\s+/);
   if (parts.length === 1) {
-    return { first: '', last: parts[0].toLowerCase() };
+    return { first: "", last: parts[0].toLowerCase() };
   }
   return {
-    first: parts.slice(0, -1).join(' ').toLowerCase(),
+    first: parts.slice(0, -1).join(" ").toLowerCase(),
     last: parts[parts.length - 1].toLowerCase(),
   };
 };
@@ -51,7 +50,6 @@ export const sortPeopleByName = (a, b) => {
   }
   return aParts.first.localeCompare(bParts.first);
 };
-
 
 export const getPdfFontSizeForName = (name) => {
   if (name.length <= 18) {
@@ -66,14 +64,12 @@ export const getPdfFontSizeForName = (name) => {
   return 7;
 };
 
-export const buildWeekDates = (weekStart) =>
-  DAYS.map((_, index) => weekStart.add(index, 'day'));
+export const buildWeekDates = (weekStart) => DAYS.map((_, index) => weekStart.add(index, "day"));
 
 export const formatWeekLabel = (weekDates) =>
-  `${weekDates[0].format('MMM D')} - ${weekDates[4].format('MMM D, YYYY')}`;
+  `${weekDates[0].format("MMM D")} - ${weekDates[4].format("MMM D, YYYY")}`;
 
-export const formatGeneratedAt = () =>
-  dayjs().format('MMMM D, YYYY h:mm A');
+export const formatGeneratedAt = () => dayjs().format("MMMM D, YYYY h:mm A");
 
 export const splitRosterByRole = (roster) => {
   const result = {
@@ -84,10 +80,10 @@ export const splitRosterByRole = (roster) => {
 
   roster.forEach((person) => {
     switch (person.role) {
-      case 'guest':
+      case "guest":
         result.guests.push(person);
         break;
-      case 'staff':
+      case "staff":
         result.staff.push(person);
         break;
       default:
@@ -127,12 +123,12 @@ export const buildTableRows = (students, guests, staff) => {
   students.forEach((person) => rows.push(person));
 
   if (guests.length) {
-    rows.push({ type: 'section', label: 'Guests & Volunteers' });
+    rows.push({ type: "section", label: "Guests & Volunteers" });
     guests.forEach((person) => rows.push(person));
   }
 
   if (staff.length) {
-    rows.push({ type: 'section', label: 'Staff' });
+    rows.push({ type: "section", label: "Staff" });
     staff.forEach((person) => rows.push(person));
   }
 
@@ -143,12 +139,12 @@ export const buildGuestStaffRows = (guests, staff) => {
   const rows = [];
 
   if (guests.length) {
-    rows.push({ type: 'section', label: 'Guests & Volunteers' });
+    rows.push({ type: "section", label: "Guests & Volunteers" });
     guests.forEach((person) => rows.push(person));
   }
 
   if (staff.length) {
-    rows.push({ type: 'section', label: 'Staff' });
+    rows.push({ type: "section", label: "Staff" });
     staff.forEach((person) => rows.push(person));
   }
 
@@ -159,9 +155,9 @@ const ROWS_PER_PAGE = 18;
 
 const createBlankRow = (key, displayIndex) => ({
   id: `blank-${key}`,
-  name: '',
+  name: "",
   displayIndex,
-  role: 'blank',
+  role: "blank",
 });
 
 export const addBlankRowsToStudents = (students) => {
@@ -171,11 +167,11 @@ export const addBlankRowsToStudents = (students) => {
 
   const result = [...students];
   const remainder = students.length % ROWS_PER_PAGE;
-  
+
   if (remainder !== 0) {
     const blankCount = ROWS_PER_PAGE - remainder;
     const startIndex = students[students.length - 1].displayIndex + 1;
-    
+
     for (let i = 0; i < blankCount; i += 1) {
       result.push(createBlankRow(`student-${i}`, startIndex + i));
     }
@@ -198,18 +194,18 @@ export const addBlankRowsToGuestStaff = (guests, staff, startingIndex) => {
     ...row,
     displayIndex: startingIndex + idx,
   }));
-  
+
   // Create blank rows with correct numbering after guests
   const blankRows = [];
   for (let i = 0; i < blankCount; i += 1) {
     blankRows.push(createBlankRow(`separator-${i}`, startingIndex + guests.length + i));
   }
-  
+
   // Re-number staff to start after guests + blank rows
   const numberedStaff = staff.map((row, idx) => ({
     ...row,
     displayIndex: startingIndex + guests.length + blankCount + idx,
   }));
-  
+
   return [...numberedGuests, ...blankRows, ...numberedStaff];
 };

@@ -1,0 +1,15 @@
+# Frontend hooks. prek runs them from react/, with filenames relative to it.
+# They use the versions in react/node_modules, so run `npm install` first.
+# See ../.pre-commit-config.yaml for how to install and run prek.
+repos:
+  - repo: local
+    hooks:
+      - id: eslint
+        name: Lint JavaScript (eslint)
+        entry: npx --no-install eslint --max-warnings 0 --no-warn-ignored
+        language: system
+        files: \.(js|jsx|cjs|mjs)$
+      - id: prettier
+        name: Format frontend files (prettier)
+        entry: npx --no-install prettier --write --ignore-unknown --log-level warn
+        language: system

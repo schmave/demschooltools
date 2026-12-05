@@ -1,18 +1,11 @@
-import React from 'react';
-import CloseIcon from '@mui/icons-material/Close';
-import { Box, IconButton, Stack, Typography } from '../../components';
-import BaseModal from '../../components/BaseModal';
-import { combineSx } from '../../utils';
+import CloseIcon from "@mui/icons-material/Close";
+import React from "react";
 
-const InfoModal = ({
-  open,
-  title,
-  onClose,
-  children,
-  actions,
-  contentProps,
-  ...props
-}) => {
+import { Box, IconButton, Stack, Typography } from "../../components";
+import BaseModal from "../../components/BaseModal";
+import { combineSx } from "../../utils";
+
+const InfoModal = ({ open, title, onClose, children, actions, contentProps, ...props }) => {
   const titleId = React.useId();
   const { sx: contentSx, ...restContentProps } = contentProps || {};
   const mergedContentProps = {

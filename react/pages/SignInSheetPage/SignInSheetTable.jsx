@@ -1,21 +1,13 @@
-import React from 'react';
+import React from "react";
+
+import { Box, Divider, FitText, Paper, Stack, Typography } from "../../components";
 import {
-  Box,
-  Divider,
-  Paper,
-  Stack,
-  Typography,
-  FitText,
-} from '../../components';
-import {
-  DAYS,
-} from './SignInUtils';
-import {
-  styles,
   getHeaderDayCellSx,
   getNoSchoolCellSx,
   getSchoolDayCellSx,
-} from './SignInSheetTableStyles';
+  styles,
+} from "./SignInSheetTableStyles";
+import { DAYS } from "./SignInUtils";
 
 const SignInSheetTable = ({
   weekLabel,
@@ -24,22 +16,36 @@ const SignInSheetTable = ({
   rows,
   schoolDays = DAYS,
   showHeader = true,
-  schoolName = 'The Circle School',
-  sheetTitle = 'Sign-In / Sign-Out Sheet',
+  schoolName = "The Circle School",
+  sheetTitle = "Sign-In / Sign-Out Sheet",
 }) => (
   <Paper elevation={0} sx={styles.paper}>
     {showHeader && (
       <Stack spacing={1.5}>
-        <Box sx={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', gap: 2 }}>
-          <Box sx={{ flex: '0 0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <Box sx={{ display: "flex", flexDirection: "row", alignItems: "flex-start", gap: 2 }}>
+          <Box
+            sx={{
+              flex: "0 0 auto",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <Typography variant="h6" sx={{ fontWeight: 700 }}>
               Week Of
             </Typography>
-            <Typography variant="body1">
-              {weekLabel}
-            </Typography>
+            <Typography variant="body1">{weekLabel}</Typography>
           </Box>
-          <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+          <Box
+            sx={{
+              flex: 1,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
             <Typography variant="body2" color="text.secondary">
               {schoolName}
             </Typography>
@@ -47,7 +53,7 @@ const SignInSheetTable = ({
               {sheetTitle}
             </Typography>
             {quote && (
-              <Typography variant="body1" sx={{ fontStyle: 'italic', fontWeight: 700, mt: 0.5 }}>
+              <Typography variant="body1" sx={{ fontStyle: "italic", fontWeight: 700, mt: 0.5 }}>
                 {quote}
               </Typography>
             )}
@@ -59,21 +65,17 @@ const SignInSheetTable = ({
 
     <Box sx={styles.tableWrapper}>
       <Box sx={styles.headerRow}>
-        <Box sx={{ ...styles.headerCell, ...styles.headerIndexCell }}>
-          #
-        </Box>
+        <Box sx={{ ...styles.headerCell, ...styles.headerIndexCell }}>#</Box>
         <Box sx={{ ...styles.headerCell, ...styles.headerNameCell }}>
-          <Box sx={styles.headerNameLabel}>
-            Name
-          </Box>
+          <Box sx={styles.headerNameLabel}>Name</Box>
         </Box>
         {weekDates.map((date, dayIndex) => (
           <Box
-            key={`${date.format('ddd')}-${dayIndex}`}
+            key={`${date.format("ddd")}-${dayIndex}`}
             sx={getHeaderDayCellSx(dayIndex === weekDates.length - 1)}
           >
             <Typography variant="body2" sx={styles.headerDayTitle}>
-              {date.format('dddd')}
+              {date.format("dddd")}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               Time
@@ -83,36 +85,26 @@ const SignInSheetTable = ({
       </Box>
 
       {rows.map((row, index) => {
-        const isSection = row.type === 'section';
-        const isBlank = row.role === 'blank';
+        const isSection = row.type === "section";
+        const isBlank = row.role === "blank";
         const backgroundColor = isSection
-          ? 'grey.100'
+          ? "grey.100"
           : index % 2 === 0
-          ? 'background.paper'
-          : 'grey.50';
+            ? "background.paper"
+            : "grey.50";
 
         if (isSection) {
           return (
-            <Box
-              key={`${row.label}-${index}`}
-              sx={{ ...styles.sectionRow, backgroundColor }}
-            >
+            <Box key={`${row.label}-${index}`} sx={{ ...styles.sectionRow, backgroundColor }}>
               <Box />
-              <Box sx={styles.sectionLabel}>
-                {row.label}
-              </Box>
+              <Box sx={styles.sectionLabel}>{row.label}</Box>
             </Box>
           );
         }
 
         return (
-          <Box
-            key={row.id}
-            sx={{ ...styles.personRow, backgroundColor }}
-          >
-            <Box sx={styles.indexCell}>
-              {row.displayIndex}
-            </Box>
+          <Box key={row.id} sx={{ ...styles.personRow, backgroundColor }}>
+            <Box sx={styles.indexCell}>{row.displayIndex}</Box>
             <Box sx={styles.nameCell}>
               <Box sx={styles.nameCellName}>
                 {!isBlank && (
@@ -122,12 +114,8 @@ const SignInSheetTable = ({
                 )}
               </Box>
               <Box sx={styles.nameCellStatusColumn}>
-                <Box sx={styles.nameCellStatusTop}>
-                  In
-                </Box>
-                <Box sx={styles.nameCellStatusBottom}>
-                  Out
-                </Box>
+                <Box sx={styles.nameCellStatusTop}>In</Box>
+                <Box sx={styles.nameCellStatusBottom}>Out</Box>
               </Box>
             </Box>
             {DAYS.map((day, dayIndex) => {
@@ -145,10 +133,7 @@ const SignInSheetTable = ({
               }
 
               return (
-                <Box
-                  key={`${row.id}-${day}`}
-                  sx={getSchoolDayCellSx(dayIndex === DAYS.length - 1)}
-                >
+                <Box key={`${row.id}-${day}`} sx={getSchoolDayCellSx(dayIndex === DAYS.length - 1)}>
                   <Box sx={styles.schoolDayLeftTop} />
                   <Box sx={styles.schoolDayRightTop} />
                   <Box sx={styles.schoolDayLeftBottom} />

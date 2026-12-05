@@ -28,7 +28,7 @@ function FlashNotification() {
     };
   }, []);
 
-  const handleClose = (id) => (event, reason) => {
+  const handleClose = (id) => () => {
     setNotifications((prev) => prev.filter((notification) => notification.id !== id));
   };
 

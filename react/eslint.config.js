@@ -8,7 +8,6 @@ export default [
   js.configs.recommended,
 
   {
-    root: true,
     files: ["**/*.{js,jsx}"],
     plugins: {
       react,
@@ -29,6 +28,9 @@ export default [
         document: "readonly",
         console: "readonly",
         fetch: "readonly",
+        ResizeObserver: "readonly",
+        setTimeout: "readonly",
+        URL: "readonly",
       },
     },
     settings: {
@@ -60,7 +62,8 @@ export default [
       "import/no-extraneous-dependencies": [
         "error",
         {
-          devDependencies: false,
+          // Build tooling config files may import devDependencies.
+          devDependencies: ["eslint.config.js", "vite.config.js"],
           optionalDependencies: false,
           peerDependencies: false,
         },

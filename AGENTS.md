@@ -39,16 +39,19 @@ Run commands from `django/`.
 - **Environment**: `django/.venv` belongs to the developer's Mac. When working anywhere else (a Linux sandbox, a VM), set `UV_PROJECT_ENVIRONMENT` to a directory outside the repo, so `uv` leaves that venv alone. `psycopg2` builds from source and needs `pg_config` on the PATH. Settings read secrets such as `APPLICATION_SECRET` from `.env` at the repo root.
 - **Database**: Postgres runs on the developer's Mac at `localhost:5432` (credentials in `settings.py`). If you cannot reach it, run the tests that don't need a database (`SimpleTestCase`, e.g. `uv run manage.py test dst.tests.PlayPasswordTests`), and say which tests you could not run.
 - **Tests**: `uv run manage.py test --keepdb`, which reuses the test database instead of rebuilding it from every migration. Drop `--keepdb` after editing, renaming or deleting an existing migration, or when the test database looks stale: it applies new migrations but doesn't undo changed ones. Back every backend change with tests in the app's `tests.py`. For view and admin tests, use `dst/test_utils.py`: `create_test_org()` sets up the `testserver` host the middleware needs, and `log_in_as()` sets a `PLAY_SESSION` cookie. `client.force_login()` does not work, because the middleware logs out users without that cookie.
-- **Lint**: `uv run ruff check` and `uv run ruff format --check`. The ruff version and rule set are pinned in `pyproject.toml`, and the code is clean against them. Format touched templates with `./format-djhtml.sh`.
+- **Lint**: prek does all linting and formatting (ruff, djhtml, eslint, prettier) as a pre-commit hook; see [Linting](#linting).
 - **Server**: see `django/Procfile`.
 
 ## Frontend
 
 - Use the MUI wrappers in `react/components/` (exported from `react/components/index.js`), not raw `@mui/material` imports. Wrap new screens in `ThemeProvider` and `PageWrapper`.
 - `react/custodia/js/` is the older HashRouter app for `/custodia/*` pages; change it only when working on Custodia screens.
-- Lint with `npx eslint .` and format with `npx prettier --check .` (both from `react/`), and leave no warnings.
 - There are no frontend tests yet. When adding a feature, add Vitest + React Testing Library tests and an `npm test` script; until then, write down the manual checks you did.
 - Develop with `npm run watch` (Vite on port 8082). `npm run build` is for CI and deploys.
+
+## Linting
+
+prek runs every linter and formatter (ruff, djhtml, eslint, prettier) before each commit, configured in `.pre-commit-config.yaml`. It is a prek workspace: `django/` and `react/` each have their own config, whose hooks run from that folder. From the repo root, install it once with `uv run --project django prek install` (the JS hooks need `npm install` in `react/`), and run it by hand with `uv run --project django prek run --all-files`. Formatters rewrite files; stage their changes and commit again. Leave no lint warnings.
 
 ## Dependencies, secrets and data
 
@@ -69,4 +72,4 @@ Single-context: one `CONTEXT.md` and `docs/adr/` at the repo root. See `docs/age
 
 ## Before you finish
 
-Run the backend tests and ruff (and the frontend lint when React changed), and list any checks you could not run. When a requirement is unclear or would break a rule above, ask.
+Run the backend tests and `uv run --project django prek run --all-files` (from the repo root), and list any checks you could not run. When a requirement is unclear or would break a rule above, ask.

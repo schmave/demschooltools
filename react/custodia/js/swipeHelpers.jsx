@@ -52,7 +52,6 @@ export default function SwipeHelpers({
             <input
               type="time"
               format="hh:mm a"
-              date={false}
               id="missing"
               step={60 * 15}
               value={missingTime || ""}
