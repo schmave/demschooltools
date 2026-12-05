@@ -3,7 +3,7 @@ name: Format
 on: [pull_request]
 
 jobs:
-    formatting:
+    java:
         runs-on: ubuntu-latest
         steps:
             - uses: actions/checkout@v4
