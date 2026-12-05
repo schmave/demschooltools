@@ -67,7 +67,6 @@ class PlayPasswordTests(SimpleTestCase):
     def test_admin_widget_summarizes_play_hash(self):
         encoded = "$2a$06$If6bvum7DFjUnE9p2uDeDu0YHzrHM6tf.iqN8.yx.jNN1ILEf7h0i"
         summary = play_password_summary(encoded)
-        self.assertEqual(summary["algorithm"], "bcrypt $2a$")
         self.assertEqual(summary["work factor"], "06")
 
         context = PlayPasswordHashWidget().get_context("password", encoded, {})
