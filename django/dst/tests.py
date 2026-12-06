@@ -282,6 +282,54 @@ class EntryHistoryTests(TestCase):
         self.assertContains(response, f'href="/viewEntryHistory/{entry.id}"')
 
 
+class RequestOrgTests(TestCase):
+    """Templates and views read the organization from request.org/org_config."""
+
+    def setUp(self):
+        self.org = create_test_org()
+        self.org.short_name = "Sandbox School"
+        self.org.show_roles = False
+        self.org.save()
+
+    def test_middleware_sets_org_for_logged_in_user(self):
+        log_in_as(self.client, create_test_user(self.org, "staff@example.com"))
+
+        request = self.client.get("/viewManual").wsgi_request
+
+        self.assertEqual(request.org, self.org)
+        self.assertIs(request.org_config, get_org_config(self.org))
+
+    def test_middleware_sets_org_for_anonymous_user(self):
+        response = self.client.get("/viewManual")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.wsgi_request.org, self.org)
+        self.assertIs(response.wsgi_request.org_config, get_org_config(self.org))
+
+    def test_manual_page_uses_org_and_org_config(self):
+        log_in_as(self.client, create_test_user(self.org, "staff@example.com"))
+
+        content = self.client.get("/viewManual").content.decode()
+
+        # view_manual_toc.html, rendered with render_to_string
+        self.assertIn("<h1>Sandbox School Lawbook</h1>", content)
+        # main.html
+        self.assertIn('<a href="/viewManual">Lawbook</a>', content)
+        self.assertNotIn('href="/roles/index"', content)
+
+    def test_org_flag_changes_take_effect_without_restart(self):
+        log_in_as(self.client, create_test_user(self.org, "staff@example.com"))
+        self.assertNotIn(
+            'href="/roles/index"', self.client.get("/viewManual").content.decode()
+        )
+
+        Organization.objects.filter(id=self.org.id).update(show_roles=True)
+
+        self.assertIn(
+            'href="/roles/index"', self.client.get("/viewManual").content.decode()
+        )
+
+
 class AttendanceHoursTests(SimpleTestCase):
     def make_day(self, **fields):
         fields.setdefault("start_time", time(9, 0))

@@ -83,16 +83,16 @@
             {% endwith %}
         {% endfor %}
         <th width=100 class="attendance-code">Unknown/missing code</th>
-        <th width=100>{% if org_config.org.attendance_enable_partial_days %}Full Days{% else %}Days Present{% endif %}</th>
-        {% if org_config.org.attendance_enable_partial_days %}
+        <th width=100>{% if request.org.attendance_enable_partial_days %}Full Days{% else %}Days Present{% endif %}</th>
+        {% if request.org.attendance_enable_partial_days %}
             <th width=100>Partial Days</th>
         {% endif %}
         <th width=100>Total hours</th>
         <th width=100>Avg. hours per day</th>
-        {% if org_config.org.attendance_show_percent %}
+        {% if request.org.attendance_show_percent %}
             <th width=100>Attendance Rate</th>
         {% endif %}
-        {% if org_config.org.attendance_show_weighted_percent %}
+        {% if request.org.attendance_show_weighted_percent %}
             {% if not is_custom_date %}
                 <th width=100>
                     Weighted Att. Rate
@@ -137,15 +137,15 @@
                 {% endif %}
             {% endwith %}
             <td align="center">{{ stats.days_present }}</td>
-            {% if org_config.org.attendance_enable_partial_days %}
+            {% if request.org.attendance_enable_partial_days %}
                 <td align="center">{{ stats.partial_days_present }}</td>
             {% endif %}
             <td align="center">{{ stats.total_hours|format_number }}</td>
             <td align="center">{{ stats.average_hours_per_day|format_number }}</td>
-            {% if org_config.org.attendance_show_percent %}
+            {% if request.org.attendance_show_percent %}
                 <td align="center">{{ stats.attendance_rate|format_as_percent }}</td>
             {% endif %}
-            {% if org_config.org.attendance_show_weighted_percent %}
+            {% if request.org.attendance_show_weighted_percent %}
                 {% if not is_custom_date %}
                     <td align="center" class="attendance-weighted-value">
                         {{ stats.weighted_attendance_rate|format_as_percent }}

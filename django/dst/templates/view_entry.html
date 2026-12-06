@@ -15,7 +15,7 @@
         </p>
         <div class="man-entry-content">{{ entry.content|markdown }}
             {% if defined_changes %}
-                <p class="man-entry-change-history {% if not org_config.org.show_history_in_print %}no-print{% endif %}">
+                <p class="man-entry-change-history {% if not request.org.show_history_in_print %}no-print{% endif %}">
                     {% for change_detail in defined_changes %}
                         {% ifchanged change_detail.effective_date_with_fallback change_detail.was_created change_detail.was_deleted %}
                             {% if change_detail.was_created %} Adopted

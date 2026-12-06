@@ -23,7 +23,6 @@ from dst.models import (
     Tag,
     UserRole,
 )
-from dst.org_config import get_org_config
 from dst.utils import (
     DstHttpRequest,
     login_required,
@@ -98,8 +97,8 @@ class SignInSheetView(AttendanceView):
                     "people_json": json.dumps(people_with_tags),
                     "tags_json": json.dumps(tags),
                     "all_people_json": json.dumps(all_people),
-                    "request": request,
                 },
+                request=request,
             ),
             "Sign in sheet",
             "sign_in_sheet",
@@ -468,8 +467,6 @@ def attendance_index(request: DstHttpRequest):
     if start_date.year == current_year_start.year:
         next_date = None
 
-    org_config = get_org_config(request.org)
-
     return render_main_template(
         request,
         "attendance",
@@ -486,8 +483,8 @@ def attendance_index(request: DstHttpRequest):
                 "is_custom_date": is_custom_date,
                 "prev_date": prev_date,
                 "next_date": next_date,
-                "org_config": org_config,
             },
+            request=request,
         ),
         "Attendance",
         "attendance_home",
@@ -690,8 +687,6 @@ def view_week(request: DstHttpRequest):
     # Get codes map
     codes_map = get_codes_map(True, org)
 
-    org_config = get_org_config(org)
-
     return render_main_template(
         request,
         "attendance",
@@ -704,8 +699,8 @@ def view_week(request: DstHttpRequest):
                 "person_to_days": person_to_days,
                 "person_to_week": person_to_week,
                 "person_to_summary": person_to_summary,
-                "org_config": org_config,
             },
+            request=request,
         ),
         "Attendance data",
         "week",
@@ -743,7 +738,7 @@ def attendance_download(request: DstHttpRequest):
         monday__lte=end_date,
     ).select_related("person")
 
-    org_config = get_org_config(request.org)
+    org_config = request.org_config
 
     # Create ZIP file in memory
     zip_buffer = io.BytesIO()

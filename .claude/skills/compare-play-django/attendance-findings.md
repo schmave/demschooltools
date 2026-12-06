@@ -8,7 +8,7 @@ Compared in December 2026 against main at 858500c6. Pages: `/attendance`, `/atte
 - **Milliseconds:** hours keep the milliseconds of sign-in times, as Java's `Time.getTime()` does.
 - **Heading date:** the index heading date follows the school's `euro_dates` setting, as the CSV dates do.
 - **CSV details:** names are trimmed and lines end in `\n`, as with Java's `CsvWriter`.
-- **School settings:** `get_org_config()` uses the organization loaded for the request, as Java's `getOrgConfig()` does. It used to keep the one loaded when the process started, so a settings change didn't show until a restart. The test school turned this up.
+- **School settings:** templates read the school's settings from `request.org`, which is loaded for each request, as Java's `getOrgConfig()` does. It used to keep the one loaded when the process started, so a settings change didn't show until a restart. The test school turned this up.
 
 ## Accepted differences (Django is intended to differ)
 

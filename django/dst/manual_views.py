@@ -27,7 +27,6 @@ from dst.models import (
     User,
     UserRole,
 )
-from dst.org_config import get_org_config
 from dst.pdf_utils import (
     create_pdf_response,
     render_html_to_pdf,
@@ -45,7 +44,7 @@ from dst.utils import (
 def view_manual(request: DstHttpRequest):
     chapters = chapters_with_entries(request.org)
 
-    org_config = get_org_config(request.org)
+    org_config = request.org_config
 
     return render_main_template(
         request,
@@ -54,8 +53,9 @@ def view_manual(request: DstHttpRequest):
             "view_manual_toc.html",
             {
                 "chapters": chapters,
-                "org_config": org_config,
+                "can_edit": request.user.hasRole(UserRole.EDIT_MANUAL),
             },
+            request=request,
         ),
         f"{request.org.short_name} {org_config.str_manual_title}",
         selected_button="toc",
@@ -86,10 +86,10 @@ def view_entry_history(request: DstHttpRequest, entry_id: int):
             "view_manual_changes.html",
             {
                 "changes": changes,
-                "org_config": get_org_config(request.org),
                 "entry": entry,
                 "entry_name": entry_name,
             },
+            request=request,
         ),
         "Changes to " + entry_name,
     )
@@ -132,7 +132,7 @@ def view_manual_changes(request: DstHttpRequest):
         )
     )
 
-    org_config = get_org_config(request.org)
+    org_config = request.org_config
 
     return render_main_template(
         request,
@@ -143,8 +143,8 @@ def view_manual_changes(request: DstHttpRequest):
                 "begin_date": begin_date.strftime("%Y-%m-%d"),
                 "end_date": end_date.strftime("%Y-%m-%d"),
                 "changes": changes,
-                "org_config": org_config,
             },
+            request=request,
         ),
         org_config.str_manual_title + " changes",
         "manual_changes",
@@ -232,7 +232,6 @@ class CreateUpdateView(View):
                     request,
                     form,
                     {
-                        "org_config": get_org_config(request.org),
                         "form": form,
                         "is_new": self.existing_object is None,
                     },
@@ -535,7 +534,7 @@ def print_manual(request: DstHttpRequest):
     Display the print manual page with download links for PDF versions.
     """
     chapters = chapters_with_entries(request.org)
-    org_config = get_org_config(request.org)
+    org_config = request.org_config
 
     return render_main_template(
         request,
@@ -544,8 +543,8 @@ def print_manual(request: DstHttpRequest):
             "print_manual.html",
             {
                 "chapters": chapters,
-                "org_config": org_config,
             },
+            request=request,
         ),
         f"Download {org_config.str_manual_title} as a PDF",
         selected_button="manual_print",
@@ -662,7 +661,7 @@ def search_manual(request: DstHttpRequest):
         )
         entry.content = highlight_matches_markdown(entry.content, pattern)
 
-    org_config = get_org_config(request.org)
+    org_config = request.org_config
 
     return render_main_template(
         request,
@@ -672,10 +671,10 @@ def search_manual(request: DstHttpRequest):
             {
                 "search_string": " ".join(search_words),
                 "entries": entries,
-                "org_config": org_config,
                 "can_edit": request.user.hasRole(UserRole.EDIT_MANUAL),
                 "form": form,
             },
+            request=request,
         ),
         f"{org_config.str_manual_title} Search: {search_string}",
         "search",
@@ -709,7 +708,6 @@ def preview_entry(request: DstHttpRequest, object_id: int | None = None):
         "view_entry.html",
         {
             "entry": temp_entry,
-            "org_config": get_org_config(request.org),
             "is_preview": True,
         },
     )
@@ -723,9 +721,9 @@ def get_chapter_response(chapter: Chapter, request: DstHttpRequest) -> HttpRespo
             "view_chapter.html",
             {
                 "chapter": chapter,
-                "org_config": get_org_config(request.org),
                 "can_edit": request.user.hasRole(UserRole.EDIT_MANUAL),
             },
+            request=request,
         ),
         f"{chapter.num} {chapter.title}",
     )
@@ -734,7 +732,6 @@ def get_chapter_response(chapter: Chapter, request: DstHttpRequest) -> HttpRespo
 @login_required()
 def print_manual_chapter(request: DstHttpRequest, chapter_id: int):
     org = request.org
-    org_config = get_org_config(org)
 
     if chapter_id == -1:
         # Render complete manual (TOC + all chapters)
@@ -747,9 +744,9 @@ def print_manual_chapter(request: DstHttpRequest, chapter_id: int):
                     "view_manual_toc.html",
                     {
                         "chapters": chapters,
-                        "org_config": org_config,
                         "include_content": True,
                     },
+                    request=request,
                 ),
                 "",
             )
@@ -769,8 +766,8 @@ def print_manual_chapter(request: DstHttpRequest, chapter_id: int):
                     "view_manual_toc.html",
                     {
                         "chapters": chapters_with_entries(org),
-                        "org_config": org_config,
                     },
+                    request=request,
                 ),
                 "",
             )

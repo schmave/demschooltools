@@ -53,28 +53,28 @@
                         <li {% if menu == "crm" %}class="active"{% endif %}>
                             <a href="/people">People</a>
                         </li>
-                        {% if org_config.org.show_attendance %}
+                        {% if request.org.show_attendance %}
                             <li {% if menu == "attendance" %}class="active"{% endif %}>
                                 <a href="/attendance">Attendance</a>
                             </li>
                         {% endif %}
-                        {% if org_config.org.show_custodia %}
+                        {% if request.org.show_custodia %}
                             <li {% if menu == "custodia" %}class="active"{% endif %}>
                                 <a href="/custodia-admin">Custodia</a>
                             </li>
                         {% endif %}
                         <li {% if menu == "jc" %}class="active"{% endif %}>
-                            <a href="/">{{ org_config.str_jc_name_short }}</a>
+                            <a href="/">{{ request.org_config.str_jc_name_short }}</a>
                         </li>
                         <li {% if menu == "manual" %}class="active"{% endif %}>
-                            <a href="/viewManual">{{ org_config.str_manual_title_short }}</a>
+                            <a href="/viewManual">{{ request.org_config.str_manual_title_short }}</a>
                         </li>
-                        {% if org_config.org.show_roles %}
+                        {% if request.org.show_roles %}
                             <li {% if menu == "roles" %}class="active"{% endif %}>
                                 <a href="/roles/index">Roles</a>
                             </li>
                         {% endif %}
-                        {% if org_config.org.show_accounting %}
+                        {% if request.org.show_accounting %}
                             <li {% if menu == "accounting" %}class="active"{% endif %}>
                                 <a href="/accounting/balances">Accounting</a>
                             </li>
@@ -82,7 +82,7 @@
                         <li {% if menu == "settings" %}class="active"{% endif %} class="dropdown">
                             <a href="/settings">Settings</a>
                         </li>
-                        {% if org_config.enable_file_sharing %}
+                        {% if request.org_config.enable_file_sharing %}
                             <li {% if menu == "misc" %}class="active"{% endif %} class="dropdown">
                                 <a href="/misc/viewFiles">Misc</a>
                             </li>
@@ -170,17 +170,17 @@
                                     <a {% if selectedBtn == "sign_in_sheet" %}class="active"{% endif %}
                                        href="/attendance/signInSheet">Sign In Sheet
                                     </a>
-                                    {% if org_config.org.attendance_enable_off_campus %}
+                                    {% if request.org.attendance_enable_off_campus %}
                                         <a {% if selectedBtn == "off_campus_time" %}class="active"{% endif %}
                                            href="/attendance/offCampusTime">Off campus time
                                         </a>
                                     {% endif %}
-                                    {% if org_config.org.attendance_show_reports %}
+                                    {% if request.org.attendance_show_reports %}
                                         <a {% if selectedBtn == "reports" %}class="active"{% endif %}
                                            href="/attendance/reports">Reports
                                         </a>
                                     {% endif %}
-                                    {% if org_config.org.show_electronic_signin %}
+                                    {% if request.org.show_electronic_signin %}
                                         <a {% if selectedBtn == "attendance_pins" %}class="active"{% endif %}
                                            href="/attendance/pins">Assign PINs
                                         </a>
@@ -237,7 +237,7 @@
                                     </span>
                                     <a {% if selectedBtn == "rps" %}class="active"{% endif %}
                                        href="/editResolutionPlanList">
-                                        {{ org_config.str_res_plans_cap }}</a>
+                                        {{ request.org_config.str_res_plans_cap }}</a>
                                     <a {% if selectedBtn == "weekly_report" %}class="active"{% endif %}
                                        href="/thisWeekReport">Weekly Report</a>
                                     <a {% if selectedBtn == "view_referred" %}class="active"{% endif %}

@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.safestring import mark_safe
 
 from dst.models import Organization
-from dst.org_config import get_org_config
+from dst.org_config import OrgConfig
 
 
 class DateToDatetimeField(forms.DateField):
@@ -30,6 +30,7 @@ class DateToDatetimeField(forms.DateField):
 
 class DstHttpRequest(HttpRequest):
     org: Organization
+    org_config: OrgConfig
 
 
 def render_main_template(
@@ -51,7 +52,6 @@ def render_main_template(
             if request.user.is_authenticated
             else None,
             "is_user_logged_in": request.user.is_authenticated,
-            "org_config": get_org_config(request.org),
             "rollbar_environment": settings.ROLLBAR_ENVIRONMENT,
             "rollbar_token": settings.ROLLBAR_FRONTEND_TOKEN,
         },
