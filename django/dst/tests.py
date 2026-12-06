@@ -33,6 +33,7 @@ from dst.models import (
     Section,
     Tag,
     User,
+    UserRole,
 )
 from dst.org_config import get_org_config
 from dst.templatetags.dst_tags import format_as_percent, format_number
@@ -196,6 +197,27 @@ def create_entry(org: Organization, title: str = "No running", **fields) -> Entr
     return Entry.objects.create(
         section=section, num="3", title=title, content="Walk inside.", **fields
     )
+
+
+class ViewManualTests(TestCase):
+    def setUp(self):
+        self.org = create_test_org()
+        self.user = create_test_user(self.org, "staff@example.com")
+        log_in_as(self.client, self.user)
+
+    def test_editors_see_add_chapter_button(self):
+        UserRole.objects.create(user=self.user, role=UserRole.EDIT_MANUAL)
+
+        response = self.client.get("/viewManual")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add new chapter")
+
+    def test_others_do_not_see_add_chapter_button(self):
+        response = self.client.get("/viewManual")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Add new chapter")
 
 
 class EntryHistoryTests(TestCase):
