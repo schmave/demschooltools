@@ -1,21 +1,14 @@
 package controllers;
 
-import com.csvreader.CsvWriter;
 import io.ebean.DB;
 import io.ebean.Expr;
 import io.ebean.SqlRow;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.nio.charset.Charset;
-import java.nio.charset.StandardCharsets;
 import java.sql.Time;
 import java.text.DateFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.stream.Collectors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 import javax.inject.Inject;
 import models.*;
 import play.data.DynamicForm;
@@ -26,7 +19,6 @@ import play.libs.Json;
 import play.mvc.Controller;
 import play.mvc.Http;
 import play.mvc.Result;
-import play.twirl.api.Html;
 import views.html.*;
 
 @Secured.Auth(UserRole.ROLE_ATTENDANCE)
@@ -41,65 +33,7 @@ public class Attendance extends Controller {
     mMessagesApi = messagesApi;
   }
 
-  Html renderIndexContent(
-      Date start_date,
-      Date end_date,
-      Boolean is_custom_date,
-      Organization org,
-      Http.Request request) {
-    if (end_date == null) {
-      end_date = new Date(start_date.getTime());
-      end_date.setYear(end_date.getYear() + 1);
-    }
-    Map<Person, AttendanceStats> person_to_stats = mapPeopleToStats(start_date, end_date, org);
-    Map<String, AttendanceCode> codes_map = getCodesMap(false, org);
-
-    List<Person> all_people = new ArrayList<>(person_to_stats.keySet());
-    all_people.sort(Person.SORT_FIRST_NAME);
-
-    List<String> all_codes = new ArrayList<>(codes_map.keySet());
-
-    Date prev_date = new Date(start_date.getTime());
-    prev_date.setYear(prev_date.getYear() - 1);
-    Date next_date = new Date(start_date.getTime());
-    next_date.setYear(next_date.getYear() + 1);
-    if (start_date.getYear() == ModelUtils.getStartOfYear().getYear()) {
-      next_date = null;
-    }
-
-    return attendance_index.render(
-        all_people,
-        person_to_stats,
-        all_codes,
-        codes_map,
-        Application.attendancePeople(org),
-        start_date,
-        end_date,
-        is_custom_date,
-        prev_date,
-        next_date,
-        request,
-        mMessagesApi.preferred(request));
-  }
-
-  public Result index(
-      String start_date_str, String end_date_str, Boolean is_custom_date, Http.Request request) {
-    if (start_date_str.equals("")) {
-      return ok(
-          renderIndexContent(
-              ModelUtils.getStartOfYear(), null, false, Utils.getOrg(request), request));
-    } else {
-      Date start_date = Utils.parseDateOrNow(start_date_str).getTime();
-      Date end_date = null;
-      if (!end_date_str.equals("")) {
-        end_date = Utils.parseDateOrNow(end_date_str).getTime();
-      }
-      return ok(
-          renderIndexContent(start_date, end_date, is_custom_date, Utils.getOrg(request), request));
-    }
-  }
-
-  public Result viewOrEditWeek(String date, boolean do_view, Http.Request request) {
+  public Result editWeek(String date, Http.Request request) {
     Calendar start_date = Utils.parseDateOrNow(date);
     Utils.adjustToPreviousDay(start_date, Calendar.MONDAY);
 
@@ -151,35 +85,23 @@ public class Attendance extends Controller {
     }
     all_people.sort(Person.SORT_FIRST_NAME);
 
-    Map<String, AttendanceCode> codes = getCodesMap(do_view, org);
+    Map<String, AttendanceCode> codes = getCodesMap(false, org);
 
-    if (do_view) {
-      return ok(
-          attendance_week.render(
-              start_date.getTime(),
-              codes,
-              all_people,
-              person_to_days,
-              person_to_week,
-              request,
-              mMessagesApi.preferred(request)));
-    } else {
-      List<Person> additional_people = Application.attendancePeople(org);
-      additional_people.removeAll(all_people);
+    List<Person> additional_people = Application.attendancePeople(org);
+    additional_people.removeAll(all_people);
 
-      additional_people.sort(Person.SORT_DISPLAY_NAME);
-      return ok(edit_attendance_week.render(
-              start_date.getTime(),
-              codes,
-              all_people,
-              additional_people,
-              person_to_days,
-              person_to_week,
-              request,
-              mMessagesApi.preferred(request)))
-          .withHeader("Cache-Control", "max-age=0, no-cache, no-store")
-          .withHeader("Pragma", "no-cache");
-    }
+    additional_people.sort(Person.SORT_DISPLAY_NAME);
+    return ok(edit_attendance_week.render(
+            start_date.getTime(),
+            codes,
+            all_people,
+            additional_people,
+            person_to_days,
+            person_to_week,
+            request,
+            mMessagesApi.preferred(request)))
+        .withHeader("Cache-Control", "max-age=0, no-cache, no-store")
+        .withHeader("Pragma", "no-cache");
   }
 
   public Result jsonPeople(String term, Http.Request request) {
@@ -431,189 +353,6 @@ public class Attendance extends Controller {
     }
 
     return ok();
-  }
-
-  public Result download(String start_date_str, Http.Request request) throws IOException {
-    Date start_date = ModelUtils.getStartOfYear();
-    if (!start_date_str.equals("")) {
-      start_date = Utils.parseDateOrNow(start_date_str).getTime();
-    }
-    Date end_date = new Date(start_date.getTime());
-    end_date.setYear(end_date.getYear() + 1);
-
-    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-    Charset charset = StandardCharsets.UTF_8;
-    CsvWriter writer = new CsvWriter(baos, ',', charset);
-
-    writer.write("Name");
-    writer.write("Day");
-    writer.write("Absence code");
-    writer.write("Arrival time");
-    writer.write("Departure time");
-    writer.write("Extra hours");
-    writer.endRecord();
-
-    final Organization org = Utils.getOrg(request);
-    List<AttendanceDay> days =
-        AttendanceDay.find
-            .query()
-            .where()
-            .eq("person.organization", org)
-            .ge("day", start_date)
-            .le("day", end_date)
-            .findList();
-
-    final OrgConfig orgConfig = Utils.getOrgConfig(org);
-    for (AttendanceDay day : days) {
-      writer.write(day.getPerson().getFirstName() + " " + day.getPerson().getLastName());
-      writer.write(Application.yymmddDate(orgConfig, day.getDay()));
-      if (day.getCode() != null) {
-        writer.write(day.getCode());
-        writer.write(""); // empty startTime and endTime
-        writer.write("");
-      } else {
-        writer.write("");
-        writer.write(day.getStartTime() != null ? day.getStartTime().toString() : "");
-        writer.write(day.getEndTime() != null ? day.getEndTime().toString() : "");
-      }
-      writer.write(""); // no extra hours
-      writer.endRecord();
-    }
-
-    List<AttendanceWeek> weeks =
-        AttendanceWeek.find
-            .query()
-            .where()
-            .eq("person.organization", org)
-            .ge("monday", start_date)
-            .le("monday", end_date)
-            .findList();
-
-    for (AttendanceWeek week : weeks) {
-      writer.write(week.getPerson().getFirstName() + " " + week.getPerson().getLastName());
-      writer.write(Application.yymmddDate(orgConfig, week.getMonday()));
-      for (int i = 0; i < 3; i++) {
-        writer.write("");
-      }
-      writer.write("" + week.getExtraHours());
-      writer.endRecord();
-    }
-
-    writer.close();
-
-    ByteArrayOutputStream zipBytes = new ByteArrayOutputStream();
-    ZipOutputStream zos = new ZipOutputStream(zipBytes);
-    zos.putNextEntry(new ZipEntry("attendance/all_data.csv"));
-    // Adding the BOM here causes Excel 2010 on Windows to realize
-    // that the file is Unicode-encoded.
-    zos.write("\ufeff".getBytes(charset));
-    zos.write(baos.toByteArray());
-    zos.closeEntry();
-
-    TreeSet<Date> allDates = new TreeSet<>();
-    TreeMap<String, HashMap<Date, AttendanceDay>> personDateAttendance = new TreeMap<>();
-    for (AttendanceDay day : days) {
-      allDates.add(day.getDay());
-
-      String name = day.getPerson().getFirstName() + " " + day.getPerson().getLastName();
-      if (!personDateAttendance.containsKey(name)) {
-        personDateAttendance.put(name, new HashMap<>());
-      }
-      personDateAttendance.get(name).put(day.getDay(), day);
-    }
-
-    zos.putNextEntry(new ZipEntry("attendance/daily_hours.csv"));
-    // Adding the BOM here causes Excel 2010 on Windows to realize
-    // that the file is Unicode-encoded.
-    zos.write("\ufeff".getBytes(charset));
-    zos.write(getDailyHoursFile(allDates, personDateAttendance, charset, orgConfig));
-    zos.closeEntry();
-
-    zos.putNextEntry(new ZipEntry("attendance/daily_signins.csv"));
-    // Adding the BOM here causes Excel 2010 on Windows to realize
-    // that the file is Unicode-encoded.
-    zos.write("\ufeff".getBytes(charset));
-    zos.write(getDailySigninsFile(allDates, personDateAttendance, charset, orgConfig));
-    zos.closeEntry();
-
-    zos.close();
-    return ok(zipBytes.toByteArray())
-        .as("application/zip")
-        .withHeader("Content-Disposition", "attachment; filename=attendance.zip");
-  }
-
-  private byte[] getDailyHoursFile(
-      TreeSet<Date> allDates,
-      TreeMap<String, HashMap<Date, AttendanceDay>> personDateAttendance,
-      Charset charset,
-      OrgConfig orgConfig)
-      throws IOException {
-    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-    CsvWriter writer = new CsvWriter(baos, ',', charset);
-    writer.write("Name");
-    for (Date d : allDates) {
-      writer.write(Application.yymmddDate(orgConfig, d));
-    }
-    writer.endRecord();
-
-    for (String name : personDateAttendance.keySet()) {
-      writer.write(name);
-      for (Date date : allDates) {
-        AttendanceDay day = personDateAttendance.get(name).get(date);
-        if (day == null || day.getStartTime() == null || day.getEndTime() == null) {
-          writer.write(day == null || day.getCode() == null ? "" : day.getCode());
-        } else {
-          writer.write(String.format("%.2f", day.getHours()));
-        }
-      }
-      writer.endRecord();
-    }
-
-    writer.close();
-    return baos.toByteArray();
-  }
-
-  private byte[] getDailySigninsFile(
-      TreeSet<Date> allDates,
-      TreeMap<String, HashMap<Date, AttendanceDay>> personDateAttendance,
-      Charset charset,
-      OrgConfig orgConfig)
-      throws IOException {
-    ByteArrayOutputStream baos = new ByteArrayOutputStream();
-    CsvWriter writer = new CsvWriter(baos, ',', charset);
-    writer.write("Name");
-    for (Date d : allDates) {
-      writer.write(Application.yymmddDate(orgConfig, d));
-    }
-    writer.endRecord();
-
-    SimpleDateFormat dateFormat = new SimpleDateFormat("HH:mm");
-    for (String name : personDateAttendance.keySet()) {
-      for (int x = 0; x < 2; x++) {
-        writer.write(x == 0 ? name : "");
-        for (Date date : allDates) {
-          AttendanceDay day = personDateAttendance.get(name).get(date);
-          if (day == null || day.getStartTime() == null || day.getEndTime() == null) {
-            writer.write(day == null || day.getCode() == null ? "" : day.getCode());
-          } else {
-            writer.write(dateFormat.format(x == 0 ? day.getStartTime() : day.getEndTime()));
-          }
-        }
-        writer.endRecord();
-      }
-    }
-
-    writer.close();
-    return baos.toByteArray();
-  }
-
-  public Result viewWeek(String date, Http.Request request) {
-
-    return viewOrEditWeek(date, true, request);
-  }
-
-  public Result editWeek(String date, Http.Request request) {
-    return viewOrEditWeek(date, false, request);
   }
 
   public Result saveWeek(Integer week_id, Double extraHours, Http.Request request) {
@@ -956,41 +695,6 @@ public class Attendance extends Controller {
     } else {
       return "---";
     }
-  }
-
-  public static int getDaysPresent(List<AttendanceDay> days) {
-    int result = 0;
-    for (AttendanceDay day : days) {
-      if (day.getCode() == null && day.getStartTime() != null && day.getEndTime() != null) {
-        result++;
-      }
-    }
-
-    return result;
-  }
-
-  public static double getTotalHours(List<AttendanceDay> days, AttendanceWeek week) {
-    double result = 0;
-    for (AttendanceDay day : days) {
-      if (day.getCode() == null && day.getStartTime() != null && day.getEndTime() != null) {
-        result += day.getHours();
-      }
-    }
-
-    if (week != null) {
-      result += week.getExtraHours();
-    }
-
-    return result;
-  }
-
-  public static double getAverageHours(List<AttendanceDay> days, AttendanceWeek week) {
-    int daysPresent = getDaysPresent(days);
-    if (daysPresent == 0) {
-      return 0;
-    }
-
-    return getTotalHours(days, week) / (double) daysPresent;
   }
 
   public static String format(double d) {

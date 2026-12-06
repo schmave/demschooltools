@@ -13,4 +13,23 @@
 # react/package.json (run `npm install` in react/ first). Formatting hooks
 # rewrite files; when they do, the commit stops so you can review and stage
 # the changes.
-repos: []
+#
+# The hooks below cover files outside django/ and react/. They run from the
+# repo root, with ruff's settings and version taken from django/.
+repos:
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: Lint Python in .claude (ruff check)
+        entry: uv run --project django ruff check --force-exclude
+        language: system
+        types: [python]
+        files: ^\.claude/
+        exclude: ^\.claude/worktrees/
+      - id: ruff-format
+        name: Format Python in .claude (ruff format)
+        entry: uv run --project django ruff format --force-exclude
+        language: system
+        types: [python]
+        files: ^\.claude/
+        exclude: ^\.claude/worktrees/
