@@ -33,7 +33,7 @@ public class Attendance extends Controller {
     mMessagesApi = messagesApi;
   }
 
-  public Result viewOrEditWeek(String date, boolean do_view, Http.Request request) {
+  public Result editWeek(String date, Http.Request request) {
     Calendar start_date = Utils.parseDateOrNow(date);
     Utils.adjustToPreviousDay(start_date, Calendar.MONDAY);
 
@@ -85,35 +85,23 @@ public class Attendance extends Controller {
     }
     all_people.sort(Person.SORT_FIRST_NAME);
 
-    Map<String, AttendanceCode> codes = getCodesMap(do_view, org);
+    Map<String, AttendanceCode> codes = getCodesMap(false, org);
 
-    if (do_view) {
-      return ok(
-          attendance_week.render(
-              start_date.getTime(),
-              codes,
-              all_people,
-              person_to_days,
-              person_to_week,
-              request,
-              mMessagesApi.preferred(request)));
-    } else {
-      List<Person> additional_people = Application.attendancePeople(org);
-      additional_people.removeAll(all_people);
+    List<Person> additional_people = Application.attendancePeople(org);
+    additional_people.removeAll(all_people);
 
-      additional_people.sort(Person.SORT_DISPLAY_NAME);
-      return ok(edit_attendance_week.render(
-              start_date.getTime(),
-              codes,
-              all_people,
-              additional_people,
-              person_to_days,
-              person_to_week,
-              request,
-              mMessagesApi.preferred(request)))
-          .withHeader("Cache-Control", "max-age=0, no-cache, no-store")
-          .withHeader("Pragma", "no-cache");
-    }
+    additional_people.sort(Person.SORT_DISPLAY_NAME);
+    return ok(edit_attendance_week.render(
+            start_date.getTime(),
+            codes,
+            all_people,
+            additional_people,
+            person_to_days,
+            person_to_week,
+            request,
+            mMessagesApi.preferred(request)))
+        .withHeader("Cache-Control", "max-age=0, no-cache, no-store")
+        .withHeader("Pragma", "no-cache");
   }
 
   public Result jsonPeople(String term, Http.Request request) {
@@ -365,15 +353,6 @@ public class Attendance extends Controller {
     }
 
     return ok();
-  }
-
-  public Result viewWeek(String date, Http.Request request) {
-
-    return viewOrEditWeek(date, true, request);
-  }
-
-  public Result editWeek(String date, Http.Request request) {
-    return viewOrEditWeek(date, false, request);
   }
 
   public Result saveWeek(Integer week_id, Double extraHours, Http.Request request) {
@@ -716,41 +695,6 @@ public class Attendance extends Controller {
     } else {
       return "---";
     }
-  }
-
-  public static int getDaysPresent(List<AttendanceDay> days) {
-    int result = 0;
-    for (AttendanceDay day : days) {
-      if (day.getCode() == null && day.getStartTime() != null && day.getEndTime() != null) {
-        result++;
-      }
-    }
-
-    return result;
-  }
-
-  public static double getTotalHours(List<AttendanceDay> days, AttendanceWeek week) {
-    double result = 0;
-    for (AttendanceDay day : days) {
-      if (day.getCode() == null && day.getStartTime() != null && day.getEndTime() != null) {
-        result += day.getHours();
-      }
-    }
-
-    if (week != null) {
-      result += week.getExtraHours();
-    }
-
-    return result;
-  }
-
-  public static double getAverageHours(List<AttendanceDay> days, AttendanceWeek week) {
-    int daysPresent = getDaysPresent(days);
-    if (daysPresent == 0) {
-      return 0;
-    }
-
-    return getTotalHours(days, week) / (double) daysPresent;
   }
 
   public static String format(double d) {
