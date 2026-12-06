@@ -25,9 +25,6 @@ def create_test_org(
 
     org = Organization.objects.create(name=name)
     OrganizationHost.objects.create(host=host, organization=org)
-    # OrgConfig caches its Organization when the configs first load, which can
-    # be before this test's organization exists.
-    ALL_ORG_CONFIGS[name].org = org
     return org
 
 

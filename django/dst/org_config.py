@@ -15,7 +15,6 @@ def get_org_config(org: Organization) -> "OrgConfig":
 class OrgConfig:
     def __init__(self, name):
         ALL_ORG_CONFIGS[name] = self
-        self.org = Organization.objects.filter(name=name).first()
 
         self.name = name
         self.people_url = ""
@@ -470,8 +469,6 @@ def init_org_configs():
 
     # Initialize all the configurations.
     # They will be automatically registered in ALL_ORG_CONFIGS.
-    # Don't do this at module load time because
-    # then this file won't load before the Organization table is created.
     ThreeRiversVillageSchool()
     PhillyFreeSchool()
     Fairhaven()

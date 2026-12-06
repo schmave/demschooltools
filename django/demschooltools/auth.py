@@ -9,6 +9,7 @@ from django.shortcuts import redirect
 from django.utils.deprecation import MiddlewareMixin
 
 from dst.models import AllowedIp, Organization, User, UserRole
+from dst.org_config import get_org_config
 
 LOGGER = logging.getLogger(__name__)
 
@@ -113,13 +114,16 @@ class PlaySessionMiddleware(MiddlewareMixin):
 
     * Authenticate using a JWT sent as the cookie named "PLAY_SESSION".
         * or an IP address
-    * Set request.org
+    * Set request.org and request.org_config from the request's host, whether
+      or not anyone is logged in.
     """
 
     def process_request(self, request: HttpRequest):
         new_user = get_user_for_play_session(request)
 
         org = Organization.objects.get(hosts__host=request.get_host())
+        request.org = org
+        request.org_config = get_org_config(org)
 
         if new_user is None:
             new_user = get_ip_user(request, org)
@@ -138,5 +142,4 @@ class PlaySessionMiddleware(MiddlewareMixin):
                 auth.logout(request)
                 auth.login(request, new_user, "demschooltools.auth.PlaySessionBackend")
 
-            request.org = org
             LOGGER.info(f"host={request.get_host()}, organization={request.org}")
