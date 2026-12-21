@@ -6,7 +6,7 @@ requires-python = "~=3.13.0"
 dependencies = [
     "bcrypt~=5.1",
     "django~=5.1",
-    "django-auditlog>=3.3.0",
+    "django-auditlog>=3.4.3",
     "django-vite>=3.1.0",
     "djangorestframework~=3.15",
     "drf-orjson-renderer~=1.7",
@@ -30,7 +30,7 @@ dev = [
     "prek>=0.6.1",
     "pyinstrument~=5.0",
     "python-dotenv>=1.1.1",
-    "ruff==0.17.7",
+    "ruff==0.17.8",
     "tabulate",
 ]
 
