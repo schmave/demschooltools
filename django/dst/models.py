@@ -263,6 +263,7 @@ class AttendanceRule(models.Model):
     organization = models.ForeignKey(Organization, on_delete=models.PROTECT)
     category = models.TextField(null=True, blank=True)
     person = models.ForeignKey(Person, on_delete=models.PROTECT, null=True, blank=True)
+    person_id: int
     start_date = models.DateField(null=True, blank=True)
     end_date = models.DateField(null=True, blank=True)
     monday = models.BooleanField()
@@ -372,6 +373,7 @@ class AttendanceDay(models.Model):
         indexes = [models.Index(fields=["day"], name="attendance_day_day_idx")]
 
     person = models.ForeignKey(Person, on_delete=models.PROTECT)
+    person_id: int
     day = models.DateField()
     code = models.CharField(max_length=64, null=True, blank=True)
 
@@ -394,6 +396,7 @@ class AttendanceWeek(models.Model):
         indexes = [models.Index(fields=["monday"], name="attendance_week_monday_idx")]
 
     person = models.ForeignKey(Person, on_delete=models.PROTECT)
+    person_id: int
     monday = models.DateField()
     extra_hours = models.FloatField(default=0)
 

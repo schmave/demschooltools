@@ -38,7 +38,7 @@ $(function() {
 </script>
 
 <h3>Editing week of @Application.yymmddDate(Utils.getOrgConfig(request), monday)</h3>
-<p><a class="btn btn-success" href="@routes.Attendance.viewWeek()?date=@Application.forDateInput(monday)">Done editing; return to viewing</a>
+<p><a class="btn btn-success" href="/attendance/viewWeek?date=@Application.forDateInput(monday)">Done editing; return to viewing</a>
 </p>
 <table id="attendance-editing" class="table attendance-view sortable">
 <thead><tr>
