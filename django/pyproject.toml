@@ -26,9 +26,9 @@ dev = [
     "djhtml>=3.0.7",
     "honcho>=2.0.0",
     "ipython>=9.4.0",
-    "prek>=0.6.1",
+    "prek>=0.6.2",
     "pyinstrument~=5.0",
-    "python-dotenv>=1.1.1",
+    "python-dotenv>=1.2.5",
     "ruff==0.17.8",
     "tabulate",
 ]
