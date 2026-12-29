@@ -28,7 +28,7 @@ Follow the nearest existing pattern: views like `dst/manual_views.py`, React pag
 
 ## APIs
 
-- JSON endpoints are DRF `APIView`s/`ViewSet`s returning `Response` (ORJSON), registered in `django/demschooltools/urls.py`, mostly under `/custodia-api/`. Shape output explicitly with a serializer or a helper like `custodia/views.student_to_dict`, so models are never exposed directly.
+- JSON endpoints are DRF `APIView`s/`ViewSet`s returning `Response` (JSON), registered in `django/demschooltools/urls.py`, mostly under `/custodia-api/`. Shape output explicitly with a serializer or a helper like `custodia/views.student_to_dict`, so models are never exposed directly.
 - HTML pages use `render_main_template` (`dst/utils.py`).
 - Let exceptions propagate so Rollbar captures them.
 
