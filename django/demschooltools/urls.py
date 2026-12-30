@@ -36,7 +36,12 @@ from custodia.views import (
     SwipeView,
 )
 from demschooltools.auth import play_logout
-from dst.attendance_views import SignInSheetView
+from dst.attendance_views import (
+    SignInSheetView,
+    attendance_download,
+    attendance_index,
+    view_week,
+)
 from dst.manual_views import (
     CreateUpdateChapter,
     CreateUpdateEntry,
@@ -122,6 +127,9 @@ urlpatterns = [
     path("custodia/error-test", ErrorTestView.as_view()),
     path("custodia/login", LoginView.as_view()),
     path("custodia/logout", LogoutView.as_view()),
+    path("attendance", attendance_index),
+    path("attendance/download", attendance_download),
+    path("attendance/viewWeek", view_week),
 ]
 
 if settings.SILK_ENABLED:

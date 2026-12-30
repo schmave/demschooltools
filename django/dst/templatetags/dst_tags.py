@@ -1,6 +1,7 @@
 import json
 import re
 from datetime import date, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 import mistletoe
 from django import template
@@ -105,3 +106,78 @@ def markdown(text):
 @register.filter(name="list")
 def my_list(obj):
     return list(obj)
+
+
+@register.filter
+def lookup(dictionary, key):
+    """Template filter to look up a value in a dictionary"""
+    if hasattr(dictionary, "get"):
+        return dictionary.get(key)
+    elif hasattr(dictionary, "__getitem__"):
+        try:
+            return dictionary[key]
+        except (KeyError, IndexError, TypeError):
+            return None
+    return None
+
+
+def _format_one_decimal(value: float) -> str:
+    """
+    Like Java's String.format("%,.1f", value): thousands separators, and
+    halves rounded up from the shortest decimal form of the number, so that
+    35.55 shows as 35.6 even though the float is slightly below it.
+    """
+    rounded = Decimal(repr(value)).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return f"{rounded:,.1f}"
+
+
+@register.filter
+def format_number(value):
+    """Format a number to 1 decimal place"""
+    try:
+        return _format_one_decimal(float(value))
+    except (ValueError, TypeError, ArithmeticError):
+        return "0.0"
+
+
+@register.filter
+def format_as_percent(value):
+    """Format a value as a percentage"""
+    try:
+        return _format_one_decimal(float(value) * 100) + "%"
+    except (ValueError, TypeError, ArithmeticError):
+        return "0.0%"
+
+
+@register.filter
+def format_date_for_input(d):
+    """Format date for HTML date input"""
+    if d is None:
+        return ""
+    if isinstance(d, datetime):
+        d = d.date()
+    return d.strftime("%Y-%m-%d")
+
+
+@register.filter
+def format_time(t):
+    """Format time object as h:mm AM/PM"""
+    if t is None:
+        return "---"
+    # Convert time to datetime for strftime formatting
+    from datetime import datetime
+
+    dt = datetime.combine(datetime.today(), t)
+    return dt.strftime("%-I:%M %p")
+
+
+@register.filter
+def add_days(d, days):
+    """Add days to a date"""
+    from datetime import timedelta
+
+    if d is None:
+        return None
+    if isinstance(d, datetime):
+        d = d.date()
+    return d + timedelta(days=days)

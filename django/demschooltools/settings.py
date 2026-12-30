@@ -28,11 +28,12 @@ SECRET_KEY = "django-insecure-8*$0&(xq!3-)o0p%f@kusqqi1^02knn!3c8t)+n&z*cs_89cf*
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["localhost"]
+# Each school has its own host, as in production (see settings_prod.py).
+ALLOWED_HOSTS = ["localhost", ".demschooltools.com"]
 
 # Profiling
 SILK_ENABLED = False
-PYINSTRUMENT_PROFILE_DIR = "profiles"  # also add pyinstrument to MIDDLEWARE
+PYINSTRUMENT_PROFILE_DIR = "pyinstrument"  # also add pyinstrument to MIDDLEWARE
 
 # Application definition
 
@@ -73,7 +74,7 @@ MIDDLEWARE = (["silk.middleware.SilkyMiddleware"] if SILK_ENABLED else []) + [
     "demschooltools.auth.PlaySessionMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "demschooltools.middleware.TimezoneMiddleware",
-    # "pyinstrument.middleware.ProfilerMiddleware",
+    # "pyinstrument.middleware.ProfilerMiddleware",  # add "profile" as a GET arg to see a profile or look in the filesystem
     "rollbar.contrib.django.middleware.RollbarNotifierMiddlewareExcluding404",
     "auditlog.middleware.AuditlogMiddleware",
 ]

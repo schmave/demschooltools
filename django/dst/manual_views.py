@@ -1,10 +1,9 @@
 import re
 from copy import deepcopy
-from datetime import datetime, time, timedelta
+from datetime import timedelta
 from typing import Any, Type
 
 from django import forms
-from django.contrib.auth.decorators import login_required as django_login_required
 from django.db.models import CharField, Model, Prefetch, Q, QuerySet, Value
 from django.db.models.functions import Concat
 from django.db.transaction import atomic
@@ -33,38 +32,13 @@ from dst.pdf_utils import (
     create_pdf_response,
     render_html_to_pdf,
 )
-from dst.utils import DstHttpRequest
-
-
-def login_required():
-    return django_login_required(login_url="/login")
-
-
-def render_main_template(
-    request: DstHttpRequest,
-    content: str,
-    title: str,
-    selected_button: str | None = None,
-):
-    return render(
-        request,
-        "main.html",
-        {
-            "title": title,
-            "menu": "manual",
-            "selectedBtn": selected_button,
-            "content": mark_safe(content),
-            "current_username": request.user.email
-            if request.user.is_authenticated
-            else None,
-            "is_user_logged_in": request.user.is_authenticated,
-            "org_config": get_org_config(request.org),
-        },
-    )
-
-
-def get_html_from_response(response: HttpResponse) -> str:
-    return response.content.decode("utf-8")
+from dst.utils import (
+    DateToDatetimeField,
+    DstHttpRequest,
+    get_html_from_response,
+    login_required,
+    render_main_template,
+)
 
 
 @login_required()
@@ -75,6 +49,7 @@ def view_manual(request: DstHttpRequest):
 
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "view_manual_toc.html",
             {
@@ -89,8 +64,8 @@ def view_manual(request: DstHttpRequest):
 
 
 class ManualChangesForm(Form):
-    begin_date = forms.DateField()
-    end_date = forms.DateField(required=False)
+    begin_date = DateToDatetimeField()
+    end_date = DateToDatetimeField(required=False)
 
 
 @login_required()
@@ -107,6 +82,7 @@ def view_entry_history(request: DstHttpRequest, entry_id: int):
 
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "view_manual_changes.html",
             {
@@ -129,13 +105,11 @@ def view_manual_changes(request: DstHttpRequest):
     end_date += timedelta(days=1, microseconds=-1)
 
     if form.is_valid():
-        begin_date = timezone.make_aware(
-            datetime.combine(form.cleaned_data["begin_date"], time())
-        )
+        begin_date = form.cleaned_data["begin_date"]
         if form.cleaned_data["end_date"]:
-            end_date = timezone.make_aware(
-                datetime.combine(form.cleaned_data["end_date"], time())
-            ) + timedelta(days=1, microseconds=-1)
+            end_date = form.cleaned_data["end_date"] + timedelta(
+                days=1, microseconds=-1
+            )
 
     changes = list(
         ManualChange.objects.filter(
@@ -163,6 +137,7 @@ def view_manual_changes(request: DstHttpRequest):
 
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "view_manual_changes.html",
             {
@@ -251,6 +226,7 @@ class CreateUpdateView(View):
     def render(self, request: DstHttpRequest, form: ModelForm):
         return render_main_template(
             request,
+            "manual",
             render_to_string(
                 self.template_name,
                 self.get_form_context(
@@ -564,6 +540,7 @@ def print_manual(request: DstHttpRequest):
 
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "print_manual.html",
             {
@@ -690,6 +667,7 @@ def search_manual(request: DstHttpRequest):
 
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "manual_search.html",
             {
@@ -741,6 +719,7 @@ def preview_entry(request: DstHttpRequest, object_id: int | None = None):
 def get_chapter_response(chapter: Chapter, request: DstHttpRequest) -> HttpResponse:
     return render_main_template(
         request,
+        "manual",
         render_to_string(
             "view_chapter.html",
             {
@@ -764,6 +743,7 @@ def print_manual_chapter(request: DstHttpRequest, chapter_id: int):
         html = get_html_from_response(
             render_main_template(
                 request,
+                "manual",
                 render_to_string(
                     "view_manual_toc.html",
                     {
@@ -785,6 +765,7 @@ def print_manual_chapter(request: DstHttpRequest, chapter_id: int):
         toc_html = get_html_from_response(
             render_main_template(
                 request,
+                "manual",
                 render_to_string(
                     "view_manual_toc.html",
                     {

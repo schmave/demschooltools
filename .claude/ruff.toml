@@ -1,0 +1,4 @@
+# ruff settings for Python under .claude/: the same rules as django/, with
+# django/ as the place first-party modules (dst, custodia, ...) come from.
+extend = "../django/pyproject.toml"
+src = ["../django"]
